@@ -758,6 +758,34 @@ button.btn {
   min-width: 15rem;
 }
 
+/* Small forms: login, add manager */
+.auth-form {
+  display: grid;
+  gap: var(--space-md);
+  max-width: 24rem;
+  margin-top: var(--space-lg);
+}
+
+.form-error,
+.form-success {
+  max-width: 24rem;
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--radius);
+  font-weight: 700;
+}
+
+.form-error {
+  background-color: #fdecea;
+  border-left: 4px solid var(--red);
+  color: var(--red);
+}
+
+.form-success {
+  background-color: #e6f4ea;
+  border-left: 4px solid #1e7a3c;
+  color: #1e5c2e;
+}
+
 /* About page (hex colours) */
 .group-info > ul {
   display: inline-block;

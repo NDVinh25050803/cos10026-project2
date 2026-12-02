@@ -12,6 +12,7 @@ project2/
 ├── login.php        HR login
 ├── logout.php       ends the HR session
 ├── manage.php       HR page, login required
+├── register.php     a logged-in manager adds another manager
 ├── session.php      starts the session with safe cookie settings
 ├── auth.php         sends users who are not logged in to login.php
 ├── header.inc, nav.inc, footer.inc   shared page parts
