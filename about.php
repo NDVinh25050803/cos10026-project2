@@ -1,8 +1,8 @@
 <?php
 // About page. Author: Nguyen Dang Vinh. References: MDN Web Docs, W3C WAI
 $page_title = 'About Us';
-$page_description = 'Meet group DVMT, the two Swinburne students who built the SwinEduTech recruitment website for COS10026 Web Technology Project.';
-$page_keywords = 'SwinEduTech, DVMT, about, team, COS10026, Swinburne';
+$page_description = 'Meet group HCM_ThursdayMorning_09, the two Swinburne students who built the SwinEduTech recruitment website for COS10026 Web Technology Project.';
+$page_keywords = 'SwinEduTech, HCM_ThursdayMorning_09, about, team, COS10026, Swinburne';
 $page_author = 'Nguyen Dang Vinh';
 $body_id = 'about-page';
 $page_style = <<<'CSS'
@@ -10,20 +10,38 @@ $page_style = <<<'CSS'
       padding-left: var(--space-md);
       margin: var(--space-sm) 0 0;
     }
+    .members .part {
+      margin: var(--space-md) 0 0;
+      font-weight: 700;
+    }
 CSS;
+require_once 'job_render.inc'; // h()
+require_once 'db_connect.php';
+
+$members = mysqli_fetch_all(mysqli_query($conn,
+    'SELECT m.*, f.dream_job, f.snack, f.snack_english, f.hometown
+     FROM members m LEFT JOIN fun_facts f USING (member_id)
+     ORDER BY m.sort_order'), MYSQLI_ASSOC);
+
+// $contrib[member_id][part] = list of descriptions
+$contrib = [];
+foreach (mysqli_query($conn, 'SELECT member_id, part, description FROM contributions ORDER BY part, sort_order') as $r) {
+    $contrib[$r['member_id']][$r['part']][] = $r['description'];
+}
+
 include 'header.inc';
 ?>
 
   <main id="main-content">
     <h1>About our team</h1>
-    <p class="lead">We are group DVMT, two students who built the SwinEduTech recruitment website. We split the four pages evenly and share one stylesheet.</p>
+    <p class="lead">We are group HCM_ThursdayMorning_09, two students who built the SwinEduTech recruitment website.</p>
 
     <!-- Group details (nested list) -->
     <section class="group-info" aria-labelledby="group-heading">
       <h2 id="group-heading">Group details</h2>
       <ul>
         <!-- Inline CSS -->
-        <li>Group name: <strong style="color: #b83227; font-family: var(--font-mono); letter-spacing: 1px;">DVMT</strong> (HCM_ThursdayMorning_09)</li>
+        <li>Group name: <strong style="color: #b83227; font-family: var(--font-mono); letter-spacing: 1px;">HCM_ThursdayMorning_09</strong></li>
         <li>Class: COS10026.3
           <ul>
             <li>Day: Thursday</li>
@@ -39,46 +57,34 @@ include 'header.inc';
       <h2 id="members-heading">Members and contributions</h2>
       <!-- Members (definition list) -->
       <dl class="members">
+<?php foreach ($members as $m): ?>
         <div class="member">
-          <dt>Nguyen Dang Vinh <span class="student-id">SWS00172</span></dt>
+          <dt><?= h($m['full_name']) ?> <span class="student-id"><?= h($m['student_id']) ?></span></dt>
           <dd>
+<?php foreach ($contrib[$m['member_id']] ?? [] as $part => $items): ?>
+            <p class="part">Part <?= $part ?></p>
             <ul>
-              <li>Built jobs.html and about.html</li>
-              <li>Wrote the colour variables, typography and layout in style.css used by all four pages</li>
-              <li>Ran HTML validation and accessibility checks on all pages</li>
+<?php foreach ($items as $item): ?>
+              <li><?= h($item) ?></li>
+<?php endforeach; ?>
             </ul>
+<?php endforeach; ?>
           </dd>
           <dd>
             <blockquote lang="vi">
-              <p>Có công mài sắt, có ngày nên kim.</p>
+              <p><?= h($m['quote_vi']) ?></p>
             </blockquote>
-            <p class="translation">English: If you keep grinding an iron bar, one day it becomes a needle. Hard work pays off.</p>
+            <p class="translation">English: <?= h($m['quote_translation']) ?></p>
           </dd>
         </div>
-
-        <div class="member">
-          <dt>Nguyen Truong Minh Thuy <span class="student-id">SWD00450</span></dt>
-          <dd>
-            <ul>
-              <li>Built index.html and apply.html</li>
-              <li>Set up the Jira board for the project</li>
-              <li>Deployed the website on GitHub Pages</li>
-            </ul>
-          </dd>
-          <dd>
-            <blockquote lang="vi">
-              <p>Đi một ngày đàng, học một sàng khôn.</p>
-            </blockquote>
-            <p class="translation">English: Travel for one day and you gain a basket of wisdom. Every new experience teaches you something.</p>
-          </dd>
-        </div>
+<?php endforeach; ?>
       </dl>
     </section>
 
     <!-- Group photo -->
     <figure class="group-photo">
       <img src="images/group-photo.jpg" alt="Illustration of Nguyen Dang Vinh and Nguyen Truong Minh Thuy working on laptops at the same desk" width="640" height="431" loading="lazy">
-      <figcaption>Group DVMT</figcaption>
+      <figcaption>Group HCM_ThursdayMorning_09</figcaption>
     </figure>
 
     <!-- Fun facts table -->
@@ -86,7 +92,7 @@ include 'header.inc';
       <h2 id="facts-heading">Fun facts</h2>
       <div class="table-wrap" tabindex="0" role="region" aria-label="Fun facts table">
         <table class="data-table">
-          <caption>Fun facts about group DVMT</caption>
+          <caption>Fun facts about group HCM_ThursdayMorning_09</caption>
           <thead>
             <tr>
               <th scope="col">Name</th>
@@ -96,18 +102,14 @@ include 'header.inc';
             </tr>
           </thead>
           <tbody>
+<?php foreach ($members as $m): if ($m['dream_job'] === null) continue; ?>
             <tr>
-              <th scope="row">Nguyen Dang Vinh</th>
-              <td>AI Engineer</td>
-              <td><span lang="vi">Cà phê sữa đá</span> (iced milk coffee)</td>
-              <td>Buon Ma Thuot, Dak Lak</td>
+              <th scope="row"><?= h($m['full_name']) ?></th>
+              <td><?= h($m['dream_job']) ?></td>
+              <td><span lang="vi"><?= h($m['snack']) ?></span> (<?= h($m['snack_english']) ?>)</td>
+              <td><?= h($m['hometown']) ?></td>
             </tr>
-            <tr>
-              <th scope="row">Nguyen Truong Minh Thuy</th>
-              <td>DevOps Engineer</td>
-              <td><span lang="vi">Bánh tráng trộn</span> (rice paper salad)</td>
-              <td>Ho Chi Minh City</td>
-            </tr>
+<?php endforeach; ?>
           </tbody>
         </table>
       </div>
