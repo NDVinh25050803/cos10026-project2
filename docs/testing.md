@@ -55,3 +55,11 @@ Base input for each case: a valid form (`FE001`, `Anna Tran`, `15/05/2000`, fema
 | TC-29 | Apply from a job card | Click "Apply now" on `FS002` (`apply.php?ref=FS002`) | Job reference field shows `FS002` | Pass |
 | TC-30 | Bad `?ref=` | `?ref=ZZ999`, `?ref=fe001`, `?ref[]=FE001`, `?ref=<script>` | Field stays empty, no error | Pass |
 | TC-31 | Typed value beats `?ref=` | Failed submit with `UX003`, then open `apply.php?ref=FS002` | Field shows `UX003` | Pass |
+
+## Manage page (`manage.php`, logged in as `admin`)
+
+| ID | Test Case | Input | Expected | Actual |
+| :--- | :--- | :--- | :--- | :--- |
+| TC-35 | List all EOIs | Open `manage.php` with 4 EOIs saved | Table with caption, column headers and one row per EOI | Pass |
+| TC-36 | No EOIs | Empty `eoi` table | "No EOIs found." instead of the table | Pass |
+| TC-37 | Stored text shown as typed | EOI with street `12 O'Connell St`, other skills `<script>alert(1)</script>` | Shown as typed, not `&#039;`, no alert | Pass |
