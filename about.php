@@ -10,9 +10,9 @@ $page_style = <<<'CSS'
       padding-left: var(--space-md);
       margin: var(--space-sm) 0 0;
     }
-    .members .part {
+    .members h3 {
       margin: var(--space-md) 0 0;
-      font-weight: 700;
+      font-size: var(--text-base);
     }
 CSS;
 require_once 'job_render.inc'; // h()
@@ -61,14 +61,18 @@ include 'header.inc';
         <div class="member">
           <dt><?= h($m['full_name']) ?> <span class="student-id"><?= h($m['student_id']) ?></span></dt>
           <dd>
-<?php foreach ($contrib[$m['member_id']] ?? [] as $part => $items): ?>
-            <p class="part">Part <?= $part ?></p>
+<?php $parts = $contrib[$m['member_id']] ?? []; ?>
+<?php foreach ($parts as $part => $items): ?>
+            <h3>Part <?= $part ?></h3>
             <ul>
 <?php foreach ($items as $item): ?>
               <li><?= h($item) ?></li>
 <?php endforeach; ?>
             </ul>
 <?php endforeach; ?>
+<?php if (!$parts): ?>
+            <p>No contributions yet.</p>
+<?php endif; ?>
           </dd>
           <dd>
             <blockquote lang="vi">
@@ -92,7 +96,7 @@ include 'header.inc';
       <h2 id="facts-heading">Fun facts</h2>
       <div class="table-wrap" tabindex="0" role="region" aria-label="Fun facts table">
         <table class="data-table">
-          <caption>Fun facts about group HCM_ThursdayMorning_09</caption>
+          <caption>Fun facts about our team</caption>
           <thead>
             <tr>
               <th scope="col">Name</th>
