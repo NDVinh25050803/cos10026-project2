@@ -131,3 +131,5 @@ Base input for each case: a valid form (`FE001`, `Anna Tran`, `15/05/2000`, fema
 | TC-88 | Import into an empty server | `DROP DATABASE hcm_thursdaymorning_09`, then import `project2.sql` | Database and all 9 tables created; 3 jobs, 8 EOIs, 1 user, 2 members; Vietnamese text shows correctly | Pass |
 | TC-89 | Import again | Import `project2.sql` a second time | No error; data back to the seed | Pass |
 | TC-90 | SQL file hidden | Open `/project2/project2.sql` | 403 | Pass |
+| TC-91 | Broken links | Script opens every page (logged in and out), follows each `href`, `src` and `action`, and checks `#anchors` | Every local link 200, every anchor exists, every external link 200 (the two `preconnect` font hosts are not links) | Pass |
+| TC-92 | No `.html` links, no old group name | Same script, plus search the code for `.html` and `DVMT` | None found (only TC-68 mentions DVMT) | Pass |
