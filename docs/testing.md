@@ -133,3 +133,5 @@ Base input for each case: a valid form (`FE001`, `Anna Tran`, `15/05/2000`, fema
 | TC-90 | SQL file hidden | Open `/project2/project2.sql` | 403 | Pass |
 | TC-91 | Broken links | Script opens every page (logged in and out), follows each `href`, `src` and `action`, and checks `#anchors` | Every local link 200, every anchor exists, every external link 200 (the two `preconnect` font hosts are not links) | Pass |
 | TC-92 | No `.html` links, no old group name | Same script, plus search the code for `.html` and `DVMT` | None found (only TC-68 mentions DVMT) | Pass |
+| TC-93 | W3C HTML | Rendered HTML of every page sent to the Nu validator: `index`, `jobs`, `apply` (empty and refilled), `about`, `search` (results and none), `login` (with and without error), `process_eoi` (error and success), `manage` (list, delete step, no results), `register` | 0 errors, 0 warnings on all 15 | Pass |
+| TC-94 | W3C CSS | `styles/style.css` in the Jigsaw validator (CSS level 3 + SVG) | 0 errors | Pass |
