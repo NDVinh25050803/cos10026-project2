@@ -9,7 +9,24 @@ const SKILLS = [
     'skill_ui_ux' => 'UI/UX design', 'skill_python' => 'Python',
 ];
 
-$eois = mysqli_fetch_all(mysqli_query($conn, 'SELECT * FROM eoi ORDER BY EOInumber'), MYSQLI_ASSOC);
+// A GET value as trimmed text. Missing values and arrays (?x[]=) become ''.
+function get_param(string $name): string
+{
+    return trim((string) filter_input(INPUT_GET, $name));
+}
+
+$filters = ['job_ref' => strtoupper(get_param('job_ref'))];
+
+// Only filled-in filters go into WHERE; the column names come from $filters, not the user.
+$where = $params = [];
+foreach ($filters as $col => $value) {
+    if ($value !== '') {
+        $where[] = "$col = ?";
+        $params[] = $value;
+    }
+}
+$sql = 'SELECT * FROM eoi' . ($where ? ' WHERE ' . implode(' AND ', $where) : '') . ' ORDER BY EOInumber';
+$eois = mysqli_fetch_all(mysqli_execute_query($conn, $sql, $params), MYSQLI_ASSOC);
 
 // Address, suburb, email and other skills are stored escaped; false stops escaping them twice.
 $show = fn($s) => htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8', false);
@@ -31,6 +48,15 @@ include 'header.inc';
     </div>
     <h1>HR Manager Dashboard</h1>
     <p><a href="register.php">Add a manager</a></p>
+
+    <form method="get" action="manage.php">
+      <div class="form-group">
+        <label for="job_ref">Job reference</label>
+        <input type="text" id="job_ref" name="job_ref" value="<?= $esc($filters['job_ref']) ?>" maxlength="5">
+      </div>
+      <button type="submit" class="btn">Show EOIs</button>
+      <a href="manage.php">Show all</a>
+    </form>
 
 <?php if (!$eois): ?>
     <p>No EOIs found.</p>
