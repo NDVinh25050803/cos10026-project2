@@ -1,218 +1,111 @@
 <?php
-// Process job application (EOI) submissions. Author: Nguyen Truong Minh Thuy.
-if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !isset($_POST['job_ref'])) {
-    header('Location: apply.php');
-    exit;
+// Checks the apply form and saves the EOI. Author: Nguyen Truong Minh Thuy.
+require_once 'session.php';
+
+// First digit(s) a postcode may start with in each state.
+const POSTCODE_DIGITS = [
+    'VIC' => '38', 'NSW' => '12', 'QLD' => '49', 'NT' => '0',
+    'WA'  => '6',  'SA'  => '5',  'TAS' => '7',  'ACT' => '02',
+];
+
+// Trimmed form values. Arrays only come from tampered requests, so they count as empty.
+function read_form(): array
+{
+    $in = [];
+    foreach (['job_ref', 'first_name', 'last_name', 'dob', 'gender', 'street_address',
+              'suburb', 'state', 'postcode', 'email', 'phone', 'other_skills'] as $key) {
+        $value = $_POST[$key] ?? '';
+        $in[$key] = is_string($value) ? stripslashes(trim($value)) : '';
+    }
+    $in['skills'] = is_array($_POST['skills'] ?? null) ? $_POST['skills'] : [];
+    return $in;
 }
 
-require_once 'db_connect.php';
-
-function clean_raw(string $value): string
+// dd/mm/yyyy, a real date, age 15-80. Returns Y-m-d for MySQL, or null.
+function parse_dob(string $dob): ?string
 {
-    return stripslashes(trim($value));
-}
-
-function escape_html(string $value, bool $double_encode = true): string
-{
-    return htmlspecialchars($value, ENT_QUOTES, 'UTF-8', $double_encode);
-}
-
-function parse_au_dob_and_age(string $dob_raw): ?array
-{
-    if (!preg_match('/^(\d{2})\/(\d{2})\/(\d{4})$/', $dob_raw, $m)) {
+    if (!preg_match('/^(\d{2})\/(\d{2})\/(\d{4})$/', $dob, $m) || !checkdate($m[2], $m[1], $m[3])) {
         return null;
     }
-    $day   = (int) $m[1];
-    $month = (int) $m[2];
-    $year  = (int) $m[3];
-
-    if (!checkdate($month, $day, $year)) {
-        return null;
-    }
-
-    $dobDate = DateTimeImmutable::createFromFormat('Y-n-j', sprintf('%d-%d-%d', $year, $month, $day));
-    $today   = new DateTimeImmutable('today');
-
-    if (!$dobDate || $dobDate > $today) {
-        return null;
-    }
-
-    $age = $dobDate->diff($today)->y;
-    if ($age < 15 || $age > 80) {
-        return null;
-    }
-
-    return [
-        'sql_date' => $dobDate->format('Y-m-d'),
-        'age'      => $age,
-    ];
+    $date  = new DateTimeImmutable("$m[3]-$m[2]-$m[1]");
+    $today = new DateTimeImmutable('today');
+    $age   = $date->diff($today)->y;
+    return $date <= $today && $age >= 15 && $age <= 80 ? $date->format('Y-m-d') : null;
 }
 
-function valid_postcode_for_state(string $state, string $postcode): bool
+function job_exists(mysqli $conn, string $job_ref): bool
 {
-    $n = (int) $postcode;
-    return match ($state) {
-        'VIC' => ($n >= 3000 && $n <= 3999) || ($n >= 8000 && $n <= 8999),
-        'NSW' => ($n >= 1000 && $n <= 2599) || ($n >= 2619 && $n <= 2899) || ($n >= 2921 && $n <= 2999) || ($n >= 6000 && $n <= 7999),
-        'QLD' => ($n >= 4000 && $n <= 4999) || ($n >= 9000 && $n <= 9999),
-        'NT'  => ($n >= 800 && $n <= 999),
-        'WA'  => ($n >= 6000 && $n <= 6797) || ($n >= 6800 && $n <= 6999),
-        'SA'  => ($n >= 5000 && $n <= 5799) || ($n >= 5800 && $n <= 5999),
-        'TAS' => ($n >= 7000 && $n <= 7799) || ($n >= 7800 && $n <= 7999),
-        'ACT' => ($n >= 200 && $n <= 299) || ($n >= 2600 && $n <= 2618) || ($n >= 2900 && $n <= 2920),
-        default => false,
-    };
-}
-
-function job_ref_exists_in_jobs_table(mysqli $conn, string $job_ref, array &$errors): bool
-{
-    $stmt = mysqli_prepare($conn, 'SELECT 1 FROM jobs WHERE job_ref = ? LIMIT 1');
-    if (!$stmt) {
-        $errors[] = 'Could not verify job reference number (ensure jobs table is imported): ' . htmlspecialchars(mysqli_error($conn));
-        return false;
-    }
-
+    $stmt = mysqli_prepare($conn, 'SELECT 1 FROM jobs WHERE job_ref = ?');
     mysqli_stmt_bind_param($stmt, 's', $job_ref);
     mysqli_stmt_execute($stmt);
-    mysqli_stmt_store_result($stmt);
-    $exists = mysqli_stmt_num_rows($stmt) > 0;
-    mysqli_stmt_close($stmt);
+    return mysqli_num_rows(mysqli_stmt_get_result($stmt)) > 0;
+}
 
-    if (!$exists) {
-        $safe_ref = htmlspecialchars($job_ref, ENT_QUOTES, 'UTF-8');
-        $errors[] = "Job reference number '$safe_ref' does not exist in jobs.";
+// Every problem with the form, so the visitor sees them all at once.
+function validate(mysqli $conn, array $in): array
+{
+    $errors = [];
+
+    if (!preg_match('/^[A-Za-z0-9]{5}$/', $in['job_ref'])) {
+        $errors[] = 'Enter a job reference number of exactly 5 letters or digits.';
+    } elseif (!job_exists($conn, $in['job_ref'])) {
+        $errors[] = "Job reference number {$in['job_ref']} does not match any job.";
     }
-    return $exists;
-}
 
-$job_ref_raw        = clean_raw($_POST['job_ref'] ?? '');
-$first_name_raw     = clean_raw($_POST['first_name'] ?? '');
-$last_name_raw      = clean_raw($_POST['last_name'] ?? '');
-$dob_raw            = clean_raw($_POST['dob'] ?? '');
-$gender_raw         = clean_raw($_POST['gender'] ?? '');
-$street_address_raw = clean_raw($_POST['street_address'] ?? '');
-$suburb_raw         = clean_raw($_POST['suburb'] ?? '');
-$state_raw          = clean_raw($_POST['state'] ?? '');
-$postcode_raw       = clean_raw($_POST['postcode'] ?? '');
-$email_raw          = clean_raw($_POST['email'] ?? '');
-$phone_raw          = clean_raw($_POST['phone'] ?? '');
-$skills_raw         = $_POST['skills'] ?? [];
-$other_skills_raw   = clean_raw($_POST['other_skills'] ?? '');
-
-$errors = [];
-
-if ($job_ref_raw === '') {
-    $errors[] = 'Job reference number is required.';
-} elseif (!preg_match('/^[A-Za-z0-9]{5}$/', $job_ref_raw)) {
-    $errors[] = 'Job reference number must be 5 alphanumeric characters.';
-} else {
-    job_ref_exists_in_jobs_table($conn, $job_ref_raw, $errors);
-}
-
-if ($first_name_raw === '') {
-    $errors[] = 'First name is required.';
-} elseif (!preg_match('/^[A-Za-z]{1,20}$/', $first_name_raw)) {
-    $errors[] = 'First name must contain letters only, maximum 20 characters.';
-}
-
-if ($last_name_raw === '') {
-    $errors[] = 'Last name is required.';
-} elseif (!preg_match('/^[A-Za-z]{1,20}$/', $last_name_raw)) {
-    $errors[] = 'Last name must contain letters only, maximum 20 characters.';
-}
-
-$dob_sql = null;
-if ($dob_raw === '') {
-    $errors[] = 'Date of birth is required.';
-} else {
-    $dob_parsed = parse_au_dob_and_age($dob_raw);
-    if ($dob_parsed === null) {
-        $errors[] = 'Date of birth must be a valid dd/mm/yyyy date and age must be between 15 and 80.';
-    } else {
-        $dob_sql = $dob_parsed['sql_date'];
-    }
-}
-
-$allowed_genders = ['female', 'male', 'other', 'not_say'];
-if (!in_array($gender_raw, $allowed_genders, true)) {
-    $errors[] = 'Please select a valid gender option (female, male, other, or not_say).';
-}
-
-if ($street_address_raw === '') {
-    $errors[] = 'Street address is required.';
-} elseif (mb_strlen($street_address_raw) > 40) {
-    $errors[] = 'Street address must be at most 40 characters.';
-}
-
-if ($suburb_raw === '') {
-    $errors[] = 'Suburb / town is required.';
-} elseif (mb_strlen($suburb_raw) > 40) {
-    $errors[] = 'Suburb / town must be at most 40 characters.';
-}
-
-$allowed_states = ['VIC', 'NSW', 'QLD', 'NT', 'WA', 'SA', 'TAS', 'ACT'];
-if (!in_array($state_raw, $allowed_states, true)) {
-    $errors[] = 'Please select a valid Australian state or territory.';
-}
-
-if (!preg_match('/^\d{4}$/', $postcode_raw)) {
-    $errors[] = 'Postcode must be 4 digits.';
-} elseif (in_array($state_raw, $allowed_states, true) && !valid_postcode_for_state($state_raw, $postcode_raw)) {
-    $safe_postcode = htmlspecialchars($postcode_raw, ENT_QUOTES, 'UTF-8');
-    $safe_state    = htmlspecialchars($state_raw, ENT_QUOTES, 'UTF-8');
-    $errors[] = "Postcode $safe_postcode does not match state $safe_state.";
-}
-
-if ($email_raw === '') {
-    $errors[] = 'Email address is required.';
-} elseif (!filter_var($email_raw, FILTER_VALIDATE_EMAIL)) {
-    $errors[] = 'Please enter a valid email address.';
-}
-
-if ($phone_raw === '') {
-    $errors[] = 'Phone number is required.';
-} elseif (!preg_match('/^\d{8,12}$/', $phone_raw)) {
-    $errors[] = 'Phone number must be 8 to 12 digits with no spaces.';
-}
-
-$allowed_skills = ['html_css', 'javascript', 'ui_ux', 'python'];
-$selected_skills = [];
-if (is_array($skills_raw)) {
-    foreach ($skills_raw as $sk) {
-        if (is_string($sk) && in_array($sk, $allowed_skills, true)) {
-            $selected_skills[] = $sk;
+    foreach (['first_name' => 'first name', 'last_name' => 'last name'] as $key => $label) {
+        if (!preg_match('/^[A-Za-z]{1,20}$/', $in[$key])) {
+            $errors[] = "Enter a $label using letters only, up to 20 characters.";
         }
     }
+
+    if (parse_dob($in['dob']) === null) {
+        $errors[] = 'Enter a date of birth as dd/mm/yyyy. You must be 15 to 80 years old.';
+    }
+
+    if (!in_array($in['gender'], ['female', 'male', 'other', 'not_say'], true)) {
+        $errors[] = 'Select a gender.';
+    }
+
+    foreach (['street_address' => 'street address', 'suburb' => 'suburb / town'] as $key => $label) {
+        $length = mb_strlen($in[$key]);
+        if ($length < 1 || $length > 40) {
+            $errors[] = "Enter a $label of up to 40 characters.";
+        }
+    }
+
+    $digits = POSTCODE_DIGITS[$in['state']] ?? null;
+    if ($digits === null) {
+        $errors[] = 'Select a state.';
+    }
+    if (!preg_match('/^\d{4}$/', $in['postcode'])) {
+        $errors[] = 'Enter a postcode of 4 digits.';
+    } elseif ($digits !== null && !str_contains($digits, $in['postcode'][0])) {
+        $errors[] = "Postcode {$in['postcode']} is not in {$in['state']}.";
+    }
+
+    if (!filter_var($in['email'], FILTER_VALIDATE_EMAIL)) {
+        $errors[] = 'Enter a valid email address.';
+    }
+
+    if (!preg_match('/^\d{8,12}$/', $in['phone'])) {
+        $errors[] = 'Enter a phone number of 8 to 12 digits, no spaces.';
+    }
+
+    if (!in_array('html_css', $in['skills'], true)) {
+        $errors[] = 'Tick HTML5 and CSS3. It is required for all roles.';
+    }
+
+    if (mb_strlen($in['other_skills']) > 500) {
+        $errors[] = 'Keep other skills to 500 characters or fewer.';
+    }
+
+    return $errors;
 }
-if (!in_array('html_css', $selected_skills, true)) {
-    $errors[] = 'HTML5 and CSS3 must be selected.';
-}
 
-if ($other_skills_raw !== '' && mb_strlen($other_skills_raw) > 500) {
-    $errors[] = 'Other skills must be 500 characters or fewer.';
-}
-
-$job_ref        = escape_html($job_ref_raw);
-$first_name     = escape_html($first_name_raw);
-$last_name      = escape_html($last_name_raw);
-$gender         = escape_html($gender_raw);
-$street_address = escape_html($street_address_raw);
-$suburb         = escape_html($suburb_raw);
-$state          = escape_html($state_raw);
-$postcode       = escape_html($postcode_raw);
-$email          = escape_html($email_raw);
-$phone          = escape_html($phone_raw);
-$other_skills   = escape_html($other_skills_raw);
-
-$skill_html_css   = in_array('html_css', $selected_skills, true) ? 1 : 0;
-$skill_javascript = in_array('javascript', $selected_skills, true) ? 1 : 0;
-$skill_ui_ux      = in_array('ui_ux', $selected_skills, true) ? 1 : 0;
-$skill_python     = in_array('python', $selected_skills, true) ? 1 : 0;
-
-$eoi_number = null;
-
-if (empty($errors)) {
-    $create_sql = "CREATE TABLE IF NOT EXISTS eoi (
+// Creates the eoi table if missing (same columns as sql/eoi.sql), saves the EOI, returns its EOInumber.
+function save_eoi(mysqli $conn, array $in): int
+{
+    mysqli_query($conn, "CREATE TABLE IF NOT EXISTS eoi (
         EOInumber INT UNSIGNED NOT NULL AUTO_INCREMENT,
         job_ref CHAR(5) NOT NULL,
         first_name VARCHAR(20) NOT NULL,
@@ -235,56 +128,49 @@ if (empty($errors)) {
         PRIMARY KEY (EOInumber),
         KEY idx_eoi_job_ref (job_ref),
         KEY idx_eoi_name (last_name, first_name)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci";
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
 
-if (!mysqli_query($conn, $create_sql)) {
-        error_log('EOI table creation failed: ' . mysqli_error($conn));
-        $errors[] = 'We could not process your application right now due to a system error. Please try again later.';
-    } else {
-        $insert_sql = "INSERT INTO eoi (
-            job_ref, first_name, last_name, dob, gender,
-            street_address, suburb, state, postcode,
-            email, phone, skill_html_css, skill_javascript,
-            skill_ui_ux, skill_python, other_skills, status
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'New')";
+    // Text is stored HTML-escaped; the prepared statement blocks SQL injection.
+    $e     = fn(string $value): string => htmlspecialchars($value, ENT_QUOTES, 'UTF-8');
+    $skill = fn(string $name): int => (int) in_array($name, $in['skills'], true);
 
-        $stmt = mysqli_prepare($conn, $insert_sql);
-        if (!$stmt) {
-            error_log('EOI prepare failed: ' . mysqli_error($conn));
-            $errors[] = 'We could not process your application right now due to a system error. Please try again later.';
-        } else {
-            mysqli_stmt_bind_param(
-                $stmt,
-                'sssssssssssiiiis',
-                $job_ref,
-                $first_name,
-                $last_name,
-                $dob_sql,
-                $gender,
-                $street_address,
-                $suburb,
-                $state,
-                $postcode,
-                $email,
-                $phone,
-                $skill_html_css,
-                $skill_javascript,
-                $skill_ui_ux,
-                $skill_python,
-                $other_skills
-            );
-
-            if (mysqli_stmt_execute($stmt)) {
-                $eoi_number = mysqli_insert_id($conn);
-            } else {
-                error_log('EOI insert failed: ' . mysqli_stmt_error($stmt));
-                $errors[] = 'We could not save your application right now due to a system error. Please try again later.';
-            }
-            mysqli_stmt_close($stmt);
-        }
-    }
+    $stmt = mysqli_prepare($conn, "INSERT INTO eoi (job_ref, first_name, last_name, dob, gender,
+        street_address, suburb, state, postcode, email, phone,
+        skill_html_css, skill_javascript, skill_ui_ux, skill_python, other_skills, status)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'New')");
+    mysqli_stmt_execute($stmt, [
+        $e($in['job_ref']), $e($in['first_name']), $e($in['last_name']), parse_dob($in['dob']), $e($in['gender']),
+        $e($in['street_address']), $e($in['suburb']), $e($in['state']), $e($in['postcode']), $e($in['email']), $e($in['phone']),
+        $skill('html_css'), $skill('javascript'), $skill('ui_ux'), $skill('python'), $e($in['other_skills']),
+    ]);
+    return mysqli_insert_id($conn);
 }
-$page_title = empty($errors) ? 'Application Submitted' : 'Application Error';
+
+// Set just before the redirect below, read once on the GET that follows.
+$done = $_SESSION['eoi_done'] ?? null;
+unset($_SESSION['eoi_done']);
+
+$is_submit = $_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['job_ref']);
+if (!$is_submit && !$done) {
+    header('Location: apply.php');
+    exit;
+}
+
+$errors = [];
+if ($is_submit) {
+    require_once 'db_connect.php';
+    $in = read_form();
+    $errors = validate($conn, $in);
+    if (!$errors) {
+        $_SESSION['eoi_done'] = ['number' => save_eoi($conn, $in), 'name' => "{$in['first_name']} {$in['last_name']}"];
+        // Redirect so a page refresh cannot save the same EOI twice.
+        header('Location: process_eoi.php', true, 303);
+        exit;
+    }
+    $_SESSION['eoi_old'] = $in; // apply.php refills the form with these
+}
+
+$page_title = $errors ? 'Application Error' : 'Application Submitted';
 $page_description = 'Expression of Interest submission result for SwinEduTech.';
 $page_keywords = 'SwinEduTech, EOI, application status';
 $page_author = 'Nguyen Truong Minh Thuy';
@@ -292,22 +178,22 @@ $body_id = 'process-eoi-page';
 include 'header.inc';
 ?>
 
- <main id="main-content">
-    <?php if (!empty($errors)): ?>
-      <h1>Application Not Submitted</h1>
-      <h2>Please review and fix the following issues:</h2>
-      <p>We found <?php echo count($errors); ?> issue(s) with your submission. Every problem is listed below:</p>
-      <ul>
-        <?php foreach ($errors as $err): ?>
-          <li><?php echo escape_html((string) $err, false); ?></li>
-        <?php endforeach; ?>
-      </ul>
-      <p><a class="btn" href="apply.php">Back to application form</a></p>
-    <?php else: ?>
-      <h1>Application received</h1>
-      <p>Thank you, <strong><?php echo escape_html($first_name, false) . ' ' . escape_html($last_name, false); ?></strong>. Your EOInumber is <strong>#<?php echo (int) $eoi_number; ?></strong> (Status: <strong>New</strong>).</p>
-      <p><a class="btn" href="apply.php">Submit another application</a></p>
-    <?php endif; ?>
+  <main id="main-content">
+<?php if ($errors): ?>
+    <h1>Application Not Submitted</h1>
+    <h2>Please review and fix the following issues:</h2>
+    <p>We found <?= count($errors) ?> issue(s) with your submission. Your answers are kept on the form.</p>
+    <ul>
+<?php foreach ($errors as $error): ?>
+      <li><?= $esc($error) ?></li>
+<?php endforeach; ?>
+    </ul>
+    <p><a class="btn" href="apply.php">Back to application form</a></p>
+<?php else: ?>
+    <h1>Application received</h1>
+    <p>Thank you, <strong><?= $esc($done['name']) ?></strong>. Your EOInumber is <strong>#<?= (int) $done['number'] ?></strong> (Status: <strong>New</strong>).</p>
+    <p><a class="btn" href="apply.php">Submit another application</a></p>
+<?php endif; ?>
   </main>
 
 <?php include 'footer.inc'; ?>
