@@ -1,11 +1,24 @@
 <?php
-// HR manager login. Author: Nguyen Truong Minh Thuy.
+// HR manager login. Author: Nguyen Truong Minh Thuy. Lockout: Nguyen Dang Vinh.
 require_once 'session.php';
 require_once 'db_connect.php';
 
 if (!empty($_SESSION['user_id'])) {
     header('Location: manage.php');
     exit;
+}
+
+const MAX_ATTEMPTS = 3;
+const LOCKED_MESSAGE = 'Too many failed logins. Try again in 5 minutes.';
+
+// Saves the wrong-password count. $lock blocks the account for 5 minutes.
+function set_attempts(mysqli $conn, int $id, int $count, bool $lock): void
+{
+    $stmt = mysqli_prepare($conn, 'UPDATE users SET failed_attempts = ?,
+                                   locked_until = IF(?, NOW() + INTERVAL 5 MINUTE, NULL) WHERE id = ?');
+    $lock = (int) $lock;
+    mysqli_stmt_bind_param($stmt, 'iii', $count, $lock, $id);
+    mysqli_stmt_execute($stmt);
 }
 
 $username = '';
@@ -15,20 +28,32 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     // filter_input() gives false for an array instead of a PHP warning.
     $username = trim((string) filter_input(INPUT_POST, 'username'));
     $password = (string) filter_input(INPUT_POST, 'password');
-    $stmt = mysqli_prepare($conn, 'SELECT id, username, password_hash FROM users WHERE username = ?');
+    // Lock checked with NOW() in SQL, the same clock that set locked_until.
+    $stmt = mysqli_prepare($conn, 'SELECT id, username, password_hash, failed_attempts,
+                                   locked_until > NOW() AS locked FROM users WHERE username = ?');
     mysqli_stmt_bind_param($stmt, 's', $username);
     mysqli_stmt_execute($stmt);
     $user = mysqli_fetch_assoc(mysqli_stmt_get_result($stmt));
 
-    if ($user && password_verify($password, $user['password_hash'])) {
+    if ($user && $user['locked']) {
+        $error = LOCKED_MESSAGE;
+    } elseif ($user && password_verify($password, $user['password_hash'])) {
+        set_attempts($conn, $user['id'], 0, false);
         session_regenerate_id(true); // new id so an old one cannot be reused
         $_SESSION['user_id'] = $user['id'];
         $_SESSION['username'] = $user['username'];
         header('Location: manage.php');
         exit;
+    } elseif ($user && $user['failed_attempts'] + 1 >= MAX_ATTEMPTS) {
+        set_attempts($conn, $user['id'], 0, true); // count starts again after the lock
+        $error = LOCKED_MESSAGE;
+    } else {
+        if ($user) {
+            set_attempts($conn, $user['id'], $user['failed_attempts'] + 1, false);
+        }
+        // Same message for both cases, so it does not reveal which usernames exist.
+        $error = 'Invalid username or password.';
     }
-    // Same message for both cases, so it does not reveal which usernames exist.
-    $error = 'Invalid username or password.';
 }
 
 $page_title = 'HR Manager Login';

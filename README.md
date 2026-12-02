@@ -55,6 +55,16 @@ for %f in (eoi jobs users about) do C:\xampp\mysql\bin\mysql.exe -u root --defau
 
 Each file drops and recreates its own tables, so running it again resets that data. The HR login is `admin` / `admin`.
 
+### Unlock admin
+
+Three wrong passwords in a row lock an account for 5 minutes. To unlock `admin` straight away, run this in phpMyAdmin (SQL tab) or with `mysql.exe`:
+
+```
+UPDATE users SET failed_attempts = 0, locked_until = NULL WHERE username = 'admin';
+```
+
+Running `sql/users.sql` again also unlocks it, but it resets every account.
+
 Tables and columns are in [docs/database.md](docs/database.md). The form validation tests are in [docs/testing.md](docs/testing.md).
 
 ## How we work
