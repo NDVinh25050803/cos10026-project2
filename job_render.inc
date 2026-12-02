@@ -24,8 +24,6 @@ $job_card_style = <<<'CSS'
     }
 CSS;
 
-function h($s) { return htmlspecialchars($s, ENT_QUOTES, 'UTF-8'); }
-
 // <time> tag showing a DATE column as e.g. "31 December 2026".
 function long_date($date) {
     return '<time datetime="' . h($date) . '">' . date('j F Y', strtotime($date)) . '</time>';

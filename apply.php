@@ -15,7 +15,7 @@ if (!isset($old['job_ref']) && in_array($ref, array_column($jobs, 'job_ref'), tr
     $old['job_ref'] = $ref;
 }
 
-$val  = fn(string $key): string => htmlspecialchars($old[$key] ?? '', ENT_QUOTES, 'UTF-8');
+$val  = fn(string $key): string => h($old[$key] ?? '');
 $pick = fn(string $key, string $value): bool => in_array($value, (array) ($old[$key] ?? []), true);
 
 $page_title = 'Apply Now';
@@ -52,7 +52,7 @@ include 'header.inc';
             <p class="hint" id="ref-hint">Exactly 5 letters or numbers matching a job on the Job Descriptions page, e.g. FE001</p>
             <datalist id="job-refs">
 <?php foreach ($jobs as $job): ?>
-              <option value="<?= $esc($job['job_ref']) ?>"><?= $esc($job['title']) ?></option>
+              <option value="<?= h($job['job_ref']) ?>"><?= h($job['title']) ?></option>
 <?php endforeach; ?>
             </datalist>
           </div>

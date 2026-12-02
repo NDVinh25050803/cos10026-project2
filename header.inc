@@ -5,18 +5,19 @@
  *   $page_title, $page_description, $page_keywords, $page_author, $body_id
  *   $page_style (optional) - extra CSS for this page only
  */
-$esc = fn($s) => htmlspecialchars($s, ENT_QUOTES, 'UTF-8');
+// Escapes text for HTML. Pages and job_render.inc call it after including this file.
+function h($s) { return htmlspecialchars($s, ENT_QUOTES, 'UTF-8'); }
 ?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="<?= $esc($page_description ?? '') ?>">
-  <meta name="keywords" content="<?= $esc($page_keywords ?? '') ?>">
-  <meta name="author" content="<?= $esc($page_author ?? '') ?>">
+  <meta name="description" content="<?= h($page_description ?? '') ?>">
+  <meta name="keywords" content="<?= h($page_keywords ?? '') ?>">
+  <meta name="author" content="<?= h($page_author ?? '') ?>">
   <meta name="theme-color" content="#1c2551">
-  <title>SwinEduTech - <?= $esc($page_title ?? '') ?></title>
+  <title>SwinEduTech - <?= h($page_title ?? '') ?></title>
 
   <!-- Favicon -->
   <link rel="icon" href="images/logo.png" type="image/png">
@@ -35,7 +36,7 @@ $esc = fn($s) => htmlspecialchars($s, ENT_QUOTES, 'UTF-8');
   </style>
 <?php endif; ?>
 </head>
-<body<?= empty($body_id) ? '' : ' id="' . $esc($body_id) . '"' ?>>
+<body<?= empty($body_id) ? '' : ' id="' . h($body_id) . '"' ?>>
   <a class="skip-link" href="#main-content">Skip to main content</a>
 
   <header class="site-header">

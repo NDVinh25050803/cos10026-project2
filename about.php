@@ -15,7 +15,6 @@ $page_style = <<<'CSS'
       font-size: var(--text-base);
     }
 CSS;
-require_once 'job_render.inc'; // h()
 require_once 'db_connect.php';
 
 $members = mysqli_fetch_all(mysqli_query($conn,

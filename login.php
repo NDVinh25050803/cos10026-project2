@@ -78,7 +78,7 @@ include 'header.inc';
       <input type="hidden" name="csrf" value="<?= $_SESSION['csrf'] ?>">
       <div class="form-group">
         <label for="username">Username</label>
-        <input type="text" id="username" name="username" value="<?= $esc($username) ?>" required autocomplete="username">
+        <input type="text" id="username" name="username" value="<?= h($username) ?>" required autocomplete="username">
       </div>
       <div class="form-group">
         <label for="password">Password</label>

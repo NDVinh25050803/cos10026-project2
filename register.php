@@ -54,7 +54,7 @@ include 'header.inc';
     <p><a href="manage.php">Back to dashboard</a></p>
     <h1>Add a Manager</h1>
 <?php if ($added): ?>
-    <p class="form-success" role="status">Manager <?= $esc($added) ?> added.</p>
+    <p class="form-success" role="status">Manager <?= h($added) ?> added.</p>
 <?php endif; ?>
 <?php foreach ($errors as $error): ?>
     <p class="form-error" role="alert"><?= $error ?></p>
@@ -64,7 +64,7 @@ include 'header.inc';
       <input type="hidden" name="csrf" value="<?= $_SESSION['csrf'] ?>">
       <div class="form-group">
         <label for="username">Username</label>
-        <input type="text" id="username" name="username" value="<?= $esc($username) ?>" required
+        <input type="text" id="username" name="username" value="<?= h($username) ?>" required
                maxlength="50" aria-describedby="username-hint" autocomplete="off">
         <p class="hint" id="username-hint">3 to 50 letters, numbers, dots, dashes or underscores</p>
       </div>
