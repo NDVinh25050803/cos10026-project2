@@ -45,7 +45,7 @@ include 'header.inc';
     <p class="form-error" role="alert"><?= $error ?></p>
 <?php endif; ?>
 
-    <form class="auth-form"method="post" action="login.php">
+    <form class="auth-form" method="post" action="login.php">
       <div class="form-group">
         <label for="username">Username</label>
         <input type="text" id="username" name="username" value="<?= $esc($username) ?>" required autocomplete="username">

@@ -7,15 +7,6 @@ $page_description = 'Manage expressions of interest for SwinEduTech jobs.';
 $page_keywords = 'SwinEduTech, HR, manage, EOI';
 $page_author = 'Nguyen Truong Minh Thuy';
 $body_id = 'manage-page';
-$page_style = <<<'CSS'
-    .session-bar {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: var(--space-md);
-    }
-CSS;
 include 'header.inc';
 ?>
 
