@@ -41,7 +41,7 @@ include 'header.inc';
       <h2 id="group-heading">Group details</h2>
       <ul>
         <!-- Inline CSS -->
-        <li>Group name: <strong style="color: #b83227; font-family: var(--font-mono); letter-spacing: 1px;">HCM_ThursdayMorning_09</strong></li>
+        <li>Group name: <strong style="color: #b83227; font-family: var(--font-mono); letter-spacing: 1px; overflow-wrap: anywhere;">HCM_ThursdayMorning_09</strong></li>
         <li>Class: COS10026.3
           <ul>
             <li>Day: Thursday</li>
