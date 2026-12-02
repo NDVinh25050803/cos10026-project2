@@ -1,4 +1,4 @@
--- About page tables, seeded with the Part 1 data. Author: Nguyen Dang Vinh.
+-- About page tables, seeded with Part 1 and Part 2 data. Author: Nguyen Dang Vinh.
 -- Re-running this file resets the About page data.
 SET NAMES utf8mb4;
 
@@ -17,7 +17,7 @@ CREATE TABLE members (
   UNIQUE KEY uq_members_student_id (student_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- part = assignment part (1 or 2), so Part 2 work can be added later.
+-- part = assignment part (1 or 2).
 CREATE TABLE contributions (
   id          INT UNSIGNED NOT NULL AUTO_INCREMENT,
   member_id   INT UNSIGNED NOT NULL,
@@ -54,7 +54,17 @@ INSERT INTO contributions (member_id, part, sort_order, description) VALUES
 (1, 1, 3, 'Ran HTML validation and accessibility checks on all pages'),
 (2, 1, 1, 'Built index.html and apply.html'),
 (2, 1, 2, 'Set up the Jira board for the project'),
-(2, 1, 3, 'Deployed the website on GitHub Pages');
+(2, 1, 3, 'Deployed the website on GitHub Pages'),
+(1, 2, 1, 'Set up the PHP project on XAMPP: settings.php, the database connection and the shared header, menu and footer'),
+(1, 2, 2, 'Designed the database and wrote the SQL for the eoi, jobs, users and About page tables'),
+(1, 2, 3, 'Made jobs.php load from the database and built the job search page with filters'),
+(1, 2, 4, 'Built manage.php: list, filter, sort, change status, delete by job reference and pages of 10'),
+(1, 2, 5, 'Added the login lockout, the add-manager page and the About page from the database'),
+(1, 2, 6, 'Reviewed every pull request before it was merged'),
+(2, 2, 1, 'Wrote process_eoi.php: server-side checks on every field and a prepared insert into the eoi table'),
+(2, 2, 2, 'Blocked direct access to process_eoi.php and listed all form errors on one page'),
+(2, 2, 3, 'Built the login, the session setup, the access check on manage.php and logout'),
+(2, 2, 4, 'Wrote the validation and security test plan in docs/testing.md');
 
 INSERT INTO fun_facts (member_id, dream_job, snack, snack_english, hometown) VALUES
 (1, 'AI Engineer',     'Cà phê sữa đá',  'iced milk coffee',  'Buon Ma Thuot, Dak Lak'),
