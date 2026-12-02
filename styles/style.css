@@ -794,6 +794,64 @@ button.btn {
   color: #1e5c2e;
 }
 
+/* Manage page: filter form, status counts, status form in each row, page links */
+.filter-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: var(--space-md);
+}
+
+.filter-form .actions {
+  grid-column: 1 / -1;
+}
+
+.actions,
+.pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm) var(--space-md);
+}
+
+.pager {
+  margin-top: var(--space-md);
+}
+
+.status-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  padding: 0;
+  list-style: none;
+}
+
+.status-counts li {
+  padding: var(--space-xs) var(--space-md);
+  background-color: var(--paper-tint);
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+}
+
+/* 10 columns: the table scrolls sideways on small screens */
+#manage-page .data-table {
+  min-width: 64rem;
+}
+
+.row-form {
+  display: flex;
+  gap: var(--space-xs);
+}
+
+.row-form select,
+.row-form button {
+  min-height: 44px;
+  font: inherit;
+}
+
+.delete-form {
+  max-width: 24rem;
+}
+
 /* About page (hex colours) */
 .group-info > ul {
   display: inline-block;
@@ -1088,7 +1146,8 @@ textarea:focus-visible {
   }
 
   .apply-form-container form > button,
-  .search-row button {
+  .search-row button,
+  .actions .btn {
     width: 100%;
   }
 }
