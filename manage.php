@@ -33,25 +33,25 @@ $_SESSION['csrf'] ??= bin2hex(random_bytes(32));
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $action = filter_input(INPUT_POST, 'action');
     if (!hash_equals($_SESSION['csrf'], (string) filter_input(INPUT_POST, 'csrf'))) {
-        $_SESSION['flash'] = 'The form expired. Please try again.';
+        $_SESSION['flash'] = [false, 'The form expired. Please try again.'];
     } elseif ($action === 'delete') {
         $job_ref = strtoupper(trim((string) filter_input(INPUT_POST, 'job_ref')));
         if ($job_ref === '') {
-            $_SESSION['flash'] = 'Enter a job reference.';
+            $_SESSION['flash'] = [false, 'Enter a job reference.'];
         } else {
             mysqli_execute_query($conn, 'DELETE FROM eoi WHERE job_ref = ?', [$job_ref]);
-            $_SESSION['flash'] = 'Deleted ' . eoi_count(mysqli_affected_rows($conn)) . " for job $job_ref.";
+            $_SESSION['flash'] = [true, 'Deleted ' . eoi_count(mysqli_affected_rows($conn)) . " for job $job_ref."];
         }
     } elseif ($action === 'status') {
         $id = (int) filter_input(INPUT_POST, 'eoi', FILTER_VALIDATE_INT);
         $status = filter_input(INPUT_POST, 'status');
         if (!mysqli_execute_query($conn, 'SELECT 1 FROM eoi WHERE EOInumber = ?', [$id])->num_rows) {
-            $_SESSION['flash'] = 'That EOI no longer exists.';
+            $_SESSION['flash'] = [false, 'That EOI no longer exists.'];
         } elseif (in_array($status, STATUSES, true)) {
             mysqli_execute_query($conn, 'UPDATE eoi SET status = ? WHERE EOInumber = ?', [$status, $id]);
-            $_SESSION['flash'] = "EOI $id is now $status.";
+            $_SESSION['flash'] = [true, "EOI $id is now $status."];
         } else {
-            $_SESSION['flash'] = 'Choose New, Current or Final.';
+            $_SESSION['flash'] = [false, 'Choose New, Current or Final.'];
         }
     }
     // Redirect so refreshing the page does not send the form again.
@@ -59,7 +59,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     header('Location: manage.php' . ($_SERVER['QUERY_STRING'] === '' ? '' : '?' . $_SERVER['QUERY_STRING']));
     exit;
 }
-$flash = $_SESSION['flash'] ?? '';
+// [success?, message] from the last POST, shown once.
+[$flash_ok, $flash] = $_SESSION['flash'] ?? [true, ''];
 unset($_SESSION['flash']);
 
 // Step 1 of a delete (?delete=REF) only counts the rows; the POST above deletes them.
@@ -125,145 +126,158 @@ include 'header.inc';
     <h1>HR Manager Dashboard</h1>
     <p><a href="register.php">Add a manager</a></p>
 <?php if ($flash): ?>
-    <p role="status"><?= $esc($flash) ?></p>
+    <p class="<?= $flash_ok ? 'form-success' : 'form-error' ?>" role="<?= $flash_ok ? 'status' : 'alert' ?>"><?= $esc($flash) ?></p>
 <?php endif; ?>
 
-    <form method="get" action="manage.php">
-      <div class="form-group">
-        <label for="job_ref">Job reference</label>
-        <input type="text" id="job_ref" name="job_ref" value="<?= $esc($filters['job_ref']) ?>" maxlength="5">
-      </div>
-      <div class="form-group">
-        <label for="first_name">First name</label>
-        <input type="text" id="first_name" name="first_name" value="<?= $esc($filters['first_name']) ?>" maxlength="20">
-      </div>
-      <div class="form-group">
-        <label for="last_name">Last name</label>
-        <input type="text" id="last_name" name="last_name" value="<?= $esc($filters['last_name']) ?>" maxlength="20">
-      </div>
-      <div class="form-group">
-        <label for="status">Status</label>
-        <select id="status" name="status">
-          <option value="">Any</option>
+    <section aria-labelledby="find-heading">
+      <h2 id="find-heading">Find EOIs</h2>
+      <form class="filter-form" method="get" action="manage.php">
+        <div class="form-group">
+          <label for="job_ref">Job reference</label>
+          <input type="text" id="job_ref" name="job_ref" value="<?= $esc($filters['job_ref']) ?>" maxlength="5">
+        </div>
+        <div class="form-group">
+          <label for="first_name">First name</label>
+          <input type="text" id="first_name" name="first_name" value="<?= $esc($filters['first_name']) ?>" maxlength="20">
+        </div>
+        <div class="form-group">
+          <label for="last_name">Last name</label>
+          <input type="text" id="last_name" name="last_name" value="<?= $esc($filters['last_name']) ?>" maxlength="20">
+        </div>
+        <div class="form-group">
+          <label for="status">Status</label>
+          <select id="status" name="status">
+            <option value="">Any</option>
 <?php foreach (STATUSES as $status): ?>
-          <option<?= $status === $filters['status'] ? ' selected' : '' ?>><?= $status ?></option>
+            <option<?= $status === $filters['status'] ? ' selected' : '' ?>><?= $status ?></option>
 <?php endforeach; ?>
-        </select>
-      </div>
-      <div class="form-group">
-        <label for="sort">Sort by</label>
-        <select id="sort" name="sort">
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="sort">Sort by</label>
+          <select id="sort" name="sort">
 <?php foreach (SORT_FIELDS as $col => $label): ?>
-          <option value="<?= $col ?>"<?= $col === $sort ? ' selected' : '' ?>><?= $label ?></option>
+            <option value="<?= $col ?>"<?= $col === $sort ? ' selected' : '' ?>><?= $label ?></option>
 <?php endforeach; ?>
-        </select>
-      </div>
-      <div class="form-group">
-        <label for="dir">Order</label>
-        <select id="dir" name="dir">
-          <option value="asc">Ascending</option>
-          <option value="desc"<?= $dir === 'desc' ? ' selected' : '' ?>>Descending</option>
-        </select>
-      </div>
-      <button type="submit" class="btn">Show EOIs</button>
-      <a href="manage.php">Show all</a>
-    </form>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="dir">Order</label>
+          <select id="dir" name="dir">
+            <option value="asc">Ascending</option>
+            <option value="desc"<?= $dir === 'desc' ? ' selected' : '' ?>>Descending</option>
+          </select>
+        </div>
+        <div class="actions">
+          <button type="submit" class="btn">Show EOIs</button>
+          <a href="manage.php">Clear filters</a>
+        </div>
+      </form>
+    </section>
 
-    <p>All EOIs: <?= array_sum($counts) ?>.
+    <section aria-labelledby="list-heading">
+      <h2 id="list-heading">Expressions of interest</h2>
+      <ul class="status-counts" aria-label="EOIs by status">
+        <li>All: <?= array_sum($counts) ?></li>
 <?php foreach ($counts as $status => $n): ?>
-      <?= $status ?>: <?= $n ?>.
+        <li><?= $status ?>: <?= $n ?></li>
 <?php endforeach; ?>
-    </p>
-
+      </ul>
 <?php if (!$eois): ?>
-    <p>No EOIs found.</p>
+      <p>No EOIs found.</p>
 <?php else: ?>
-    <div class="table-wrap">
-      <table class="data-table">
-        <caption><?= eoi_count($total) ?>, sorted by <?= SORT_FIELDS[$sort] ?>, <?= $dir === 'asc' ? 'ascending' : 'descending' ?> (page <?= $page ?> of <?= $pages ?>)</caption>
-        <thead>
-          <tr>
-            <th scope="col">EOI</th>
-            <th scope="col">Job ref</th>
-            <th scope="col">Name</th>
-            <th scope="col">Date of birth</th>
-            <th scope="col">Email</th>
-            <th scope="col">Phone</th>
-            <th scope="col">Address</th>
-            <th scope="col">Skills</th>
-            <th scope="col">Applied</th>
-            <th scope="col">Status</th>
-          </tr>
-        </thead>
-        <tbody>
+      <p><?= eoi_count($total) ?>, sorted by <?= SORT_FIELDS[$sort] ?>, <?= $dir === 'asc' ? 'ascending' : 'descending' ?> (page <?= $page ?> of <?= $pages ?>).</p>
+      <div class="table-wrap" tabindex="0" role="region" aria-labelledby="eoi-caption">
+        <table class="data-table">
+          <caption id="eoi-caption">EOI list</caption>
+          <thead>
+            <tr>
+              <th scope="col">EOI</th>
+              <th scope="col">Job ref</th>
+              <th scope="col">Name</th>
+              <th scope="col">Date of birth</th>
+              <th scope="col">Email</th>
+              <th scope="col">Phone</th>
+              <th scope="col">Address</th>
+              <th scope="col">Skills</th>
+              <th scope="col">Applied</th>
+              <th scope="col">Status</th>
+            </tr>
+          </thead>
+          <tbody>
 <?php foreach ($eois as $eoi): ?>
-          <tr>
-            <th scope="row"><?= $eoi['EOInumber'] ?></th>
-            <td><?= $show($eoi['job_ref']) ?></td>
-            <td><?= $show($eoi['first_name'] . ' ' . $eoi['last_name']) ?></td>
-            <td><?= date('d/m/Y', strtotime($eoi['dob'])) ?></td>
-            <td><?= $show($eoi['email']) ?></td>
-            <td><?= $show($eoi['phone']) ?></td>
-            <td><?= $show("{$eoi['street_address']}, {$eoi['suburb']} {$eoi['state']} {$eoi['postcode']}") ?></td>
-            <td><?= implode(', ', array_filter(SKILLS, fn($col) => $eoi[$col], ARRAY_FILTER_USE_KEY)) ?>
+            <tr>
+              <th scope="row"><?= $eoi['EOInumber'] ?></th>
+              <td><?= $show($eoi['job_ref']) ?></td>
+              <td><?= $show($eoi['first_name'] . ' ' . $eoi['last_name']) ?></td>
+              <td><?= date('d/m/Y', strtotime($eoi['dob'])) ?></td>
+              <td><?= $show($eoi['email']) ?></td>
+              <td><?= $show($eoi['phone']) ?></td>
+              <td><?= $show("{$eoi['street_address']}, {$eoi['suburb']} {$eoi['state']} {$eoi['postcode']}") ?></td>
+              <td><?= implode(', ', array_filter(SKILLS, fn($col) => $eoi[$col], ARRAY_FILTER_USE_KEY)) ?>
 <?php if ((string) $eoi['other_skills'] !== ''): ?>
-              <br>Other: <?= nl2br($show($eoi['other_skills'])) ?>
+                <br>Other: <?= nl2br($show($eoi['other_skills'])) ?>
 <?php endif; ?>
-            </td>
-            <td><?= date('d/m/Y', strtotime($eoi['created_at'])) ?></td>
-            <td>
-              <form method="post">
-                <input type="hidden" name="csrf" value="<?= $_SESSION['csrf'] ?>">
-                <input type="hidden" name="action" value="status">
-                <input type="hidden" name="eoi" value="<?= $eoi['EOInumber'] ?>">
-                <select name="status" aria-label="Status of EOI <?= $eoi['EOInumber'] ?>">
+              </td>
+              <td><?= date('d/m/Y', strtotime($eoi['created_at'])) ?></td>
+              <td>
+                <form class="row-form" method="post">
+                  <input type="hidden" name="csrf" value="<?= $_SESSION['csrf'] ?>">
+                  <input type="hidden" name="action" value="status">
+                  <input type="hidden" name="eoi" value="<?= $eoi['EOInumber'] ?>">
+                  <select name="status" aria-label="Status of EOI <?= $eoi['EOInumber'] ?>">
 <?php foreach (STATUSES as $status): ?>
-                  <option<?= $status === $eoi['status'] ? ' selected' : '' ?>><?= $status ?></option>
+                    <option<?= $status === $eoi['status'] ? ' selected' : '' ?>><?= $status ?></option>
 <?php endforeach; ?>
-                </select>
-                <button type="submit" aria-label="Save status of EOI <?= $eoi['EOInumber'] ?>">Save</button>
-              </form>
-            </td>
-          </tr>
+                  </select>
+                  <button type="submit" aria-label="Save status of EOI <?= $eoi['EOInumber'] ?>">Save</button>
+                </form>
+              </td>
+            </tr>
 <?php endforeach; ?>
-        </tbody>
-      </table>
-    </div>
+          </tbody>
+        </table>
+      </div>
 <?php if ($pages > 1): ?>
-    <nav aria-label="EOI pages">
+      <nav class="pager" aria-label="EOI pages">
 <?php if ($page > 1): ?>
-      <a href="<?= $esc($page_link($page - 1)) ?>">Previous page</a>
+        <a href="<?= $esc($page_link($page - 1)) ?>">Previous page</a>
 <?php endif; ?>
-      <span>Page <?= $page ?> of <?= $pages ?></span>
+        <span>Page <?= $page ?> of <?= $pages ?></span>
 <?php if ($page < $pages): ?>
-      <a href="<?= $esc($page_link($page + 1)) ?>">Next page</a>
+        <a href="<?= $esc($page_link($page + 1)) ?>">Next page</a>
 <?php endif; ?>
-    </nav>
+      </nav>
 <?php endif; ?>
 <?php endif; ?>
+    </section>
 
-    <h2 id="delete-heading">Delete EOIs by job reference</h2>
+    <section aria-labelledby="delete-heading">
+      <h2 id="delete-heading">Delete EOIs by job reference</h2>
 <?php if ($delete_count > 0): ?>
-    <p>Delete all <?= eoi_count($delete_count) ?> for job <strong><?= $esc($delete_ref) ?></strong>? This cannot be undone.</p>
-    <form method="post" action="manage.php">
-      <input type="hidden" name="csrf" value="<?= $_SESSION['csrf'] ?>">
-      <input type="hidden" name="action" value="delete">
-      <input type="hidden" name="job_ref" value="<?= $esc($delete_ref) ?>">
-      <button type="submit" class="btn">Yes, delete</button>
-      <a href="manage.php">Cancel</a>
-    </form>
+      <p class="form-error" role="alert">Delete <?= eoi_count($delete_count) ?> for job <?= $esc($delete_ref) ?>? This cannot be undone.</p>
+      <form class="actions" method="post" action="manage.php">
+        <input type="hidden" name="csrf" value="<?= $_SESSION['csrf'] ?>">
+        <input type="hidden" name="action" value="delete">
+        <input type="hidden" name="job_ref" value="<?= $esc($delete_ref) ?>">
+        <button type="submit" class="btn">Yes, delete</button>
+        <a href="manage.php">Cancel</a>
+      </form>
 <?php else: ?>
 <?php if ($delete_ref !== ''): ?>
-    <p role="alert">No EOIs found for job <?= $esc($delete_ref) ?>.</p>
+      <p class="form-error" role="alert">No EOIs found for job <?= $esc($delete_ref) ?>.</p>
 <?php endif; ?>
-    <form method="get" action="manage.php#delete-heading">
-      <div class="form-group">
-        <label for="delete">Job reference to delete</label>
-        <input type="text" id="delete" name="delete" maxlength="5" required>
-      </div>
-      <button type="submit" class="btn">Delete EOIs</button>
-    </form>
+      <form class="delete-form" method="get" action="manage.php#delete-heading">
+        <div class="form-group">
+          <label for="delete">Job reference to delete</label>
+          <input type="text" id="delete" name="delete" maxlength="5" required>
+        </div>
+        <div class="actions">
+          <button type="submit" class="btn">Delete EOIs</button>
+        </div>
+      </form>
 <?php endif; ?>
+    </section>
   </main>
 
 <?php include 'footer.inc'; ?>

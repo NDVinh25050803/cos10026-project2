@@ -69,7 +69,7 @@ Base input for each case: a valid form (`FE001`, `Anna Tran`, `15/05/2000`, fema
 | TC-41 | Filter by first name | `?first_name=Anna` | EOIs 1 and 3 | Pass |
 | TC-42 | Filter by last name, any case | `?last_name=tran` | EOIs 1 and 4 | Pass |
 | TC-43 | Both names | `?first_name=Anna&last_name=Tran` | Only EOI 1 | Pass |
-| TC-44 | Delete asks first | Delete form with `zz001` (2 EOIs) | "Delete all 2 EOIs for job ZZ001?" with Yes and Cancel; nothing deleted yet | Pass |
+| TC-44 | Delete asks first | Delete form with `zz001` (2 EOIs) | "Delete 2 EOIs for job ZZ001?" with Yes and Cancel; nothing deleted yet | Pass |
 | TC-45 | Delete a job with no EOIs | `QQ999` | "No EOIs found for job QQ999." | Pass |
 | TC-46 | Confirm delete | Click "Yes, delete" | Redirect, "Deleted 2 EOIs for job ZZ001." shown once, rows gone | Pass |
 | TC-47 | Delete without a valid token | POST with `csrf=bad`, `csrf[]=x`, or a GET with the same fields | Nothing deleted, "The form expired" for the POSTs | Pass |
@@ -79,8 +79,14 @@ Base input for each case: a valid form (`FE001`, `Anna Tran`, `15/05/2000`, fema
 | TC-51 | Sort by a field | `?sort=last_name`, then `&dir=desc` | Lee, Nguyen, Tran, Tran; then the reverse; caption names the sort | Pass |
 | TC-52 | Sort and filter together | `?first_name=Anna&sort=first_name&dir=desc` | Only Annas, sorted | Pass |
 | TC-53 | Tampered sort | `?sort=password_hash`, `?sort=EOInumber;DROP TABLE eoi`, `?sort[]=x` | Falls back to EOI number, ascending; no SQL error | Pass |
-| TC-54 | Counts per status | 25 EOIs: 2 New, 22 Current, 1 Final | "All EOIs: 25. New: 2. Current: 22. Final: 1." | Pass |
+| TC-54 | Counts per status | 25 EOIs: 2 New, 22 Current, 1 Final | Pills "All: 25", "New: 2", "Current: 22", "Final: 1" | Pass |
 | TC-55 | Filter by status | `?status=Final`; `?status=Hired` | Only the Final EOI; the bad value is ignored (all EOIs) | Pass |
 | TC-56 | 10 rows per page | 21 `PG001` EOIs, pages 1 and 3 | 10 rows, then 1 row; Previous/Next links keep the filters and sort | Pass |
 | TC-57 | Bad page number | `page=99`, `page=-1`, `page[]=2` | Last page, first page, first page | Pass |
 | TC-58 | All filters together | `?status=Current&first_name=Page&sort=last_name&dir=desc&page=2` | Filters combine with AND, sorted, page 2 of 3 | Pass |
+| TC-59 | Messages | Change a status; send a bad token | Green "EOI 2 is now Final." (`role="status"`); red "The form expired" (`role="alert"`) | Pass |
+| TC-60 | Phone width | 375 px wide | Form fields stack in one column, the table scrolls sideways inside its box, the page itself does not | Pass |
+| TC-61 | Keyboard only | Tab through the page | Every field has a label, the table box takes focus so it can scroll with arrow keys, each Save button names its EOI | Pass |
+| TC-62 | Status for an EOI that does not exist | POST `eoi=99999`, `eoi=-5`, `eoi=1 OR 1=1` | "That EOI no longer exists.", nothing changed | Pass |
+| TC-63 | Delete with an empty job reference | POST `action=delete&job_ref=` | "Enter a job reference.", nothing deleted | Pass |
+| TC-64 | Redirect stays on the page | Open `//project2/manage.php`, click Save | Lands on `manage.php` on the same host | Pass |
