@@ -79,3 +79,8 @@ Base input for each case: a valid form (`FE001`, `Anna Tran`, `15/05/2000`, fema
 | TC-51 | Sort by a field | `?sort=last_name`, then `&dir=desc` | Lee, Nguyen, Tran, Tran; then the reverse; caption names the sort | Pass |
 | TC-52 | Sort and filter together | `?first_name=Anna&sort=first_name&dir=desc` | Only Annas, sorted | Pass |
 | TC-53 | Tampered sort | `?sort=password_hash`, `?sort=EOInumber;DROP TABLE eoi`, `?sort[]=x` | Falls back to EOI number, ascending; no SQL error | Pass |
+| TC-54 | Counts per status | 25 EOIs: 2 New, 22 Current, 1 Final | "All EOIs: 25. New: 2. Current: 22. Final: 1." | Pass |
+| TC-55 | Filter by status | `?status=Final`; `?status=Hired` | Only the Final EOI; the bad value is ignored (all EOIs) | Pass |
+| TC-56 | 10 rows per page | 21 `PG001` EOIs, pages 1 and 3 | 10 rows, then 1 row; Previous/Next links keep the filters and sort | Pass |
+| TC-57 | Bad page number | `page=99`, `page=-1`, `page[]=2` | Last page, first page, first page | Pass |
+| TC-58 | All filters together | `?status=Current&first_name=Page&sort=last_name&dir=desc&page=2` | Filters combine with AND, sorted, page 2 of 3 | Pass |

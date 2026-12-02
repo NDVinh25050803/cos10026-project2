@@ -9,6 +9,7 @@ const SKILLS = [
     'skill_ui_ux' => 'UI/UX design', 'skill_python' => 'Python',
 ];
 const STATUSES = ['New', 'Current', 'Final'];
+const PER_PAGE = 10;
 // Column names cannot be bound in a prepared query, so sorting only allows these.
 const SORT_FIELDS = [
     'EOInumber' => 'EOI number', 'job_ref' => 'Job reference', 'first_name' => 'First name',
@@ -66,13 +67,15 @@ $delete_ref = strtoupper(get_param('delete'));
 $delete_count = $delete_ref === '' ? 0
     : (int) mysqli_execute_query($conn, 'SELECT COUNT(*) FROM eoi WHERE job_ref = ?', [$delete_ref])->fetch_row()[0];
 
+$status = get_param('status');
 $filters = [
     'job_ref' => strtoupper(get_param('job_ref')),
     'first_name' => get_param('first_name'),
     'last_name' => get_param('last_name'),
+    'status' => in_array($status, STATUSES, true) ? $status : '',
 ];
 
-// Only filled-in filters go into WHERE; the column names come from $filters, not the user.
+// Filled-in filters combine with AND; the column names come from $filters, not the user.
 $where = $params = [];
 foreach ($filters as $col => $value) {
     if ($value !== '') {
@@ -80,12 +83,26 @@ foreach ($filters as $col => $value) {
         $params[] = $value;
     }
 }
+$where_sql = $where ? ' WHERE ' . implode(' AND ', $where) : '';
 $sort = get_param('sort');
 $sort = isset(SORT_FIELDS[$sort]) ? $sort : 'EOInumber';
 $dir = get_param('dir') === 'desc' ? 'desc' : 'asc';
-$sql = 'SELECT * FROM eoi' . ($where ? ' WHERE ' . implode(' AND ', $where) : '')
-    . " ORDER BY $sort $dir, EOInumber";
+
+$total = (int) mysqli_execute_query($conn, "SELECT COUNT(*) FROM eoi$where_sql", $params)->fetch_row()[0];
+$pages = max(1, (int) ceil($total / PER_PAGE));
+$page = min(max(1, (int) get_param('page')), $pages);
+$offset = ($page - 1) * PER_PAGE; // an int, so safe to put in the SQL
+$sql = "SELECT * FROM eoi$where_sql ORDER BY $sort $dir, EOInumber LIMIT " . PER_PAGE . " OFFSET $offset";
 $eois = mysqli_fetch_all(mysqli_execute_query($conn, $sql, $params), MYSQLI_ASSOC);
+
+// EOIs per status across the whole table.
+$counts = array_fill_keys(STATUSES, 0);
+foreach (mysqli_query($conn, 'SELECT status, COUNT(*) AS n FROM eoi GROUP BY status') as $row) {
+    $counts[$row['status']] = $row['n'];
+}
+
+// Page links keep the current filters and sort.
+$page_link = fn($n) => 'manage.php?' . http_build_query(array_filter($filters) + ['sort' => $sort, 'dir' => $dir, 'page' => $n]);
 
 // Address, suburb, email and other skills are stored escaped; false stops escaping them twice.
 $show = fn($s) => htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8', false);
@@ -125,6 +142,15 @@ include 'header.inc';
         <input type="text" id="last_name" name="last_name" value="<?= $esc($filters['last_name']) ?>" maxlength="20">
       </div>
       <div class="form-group">
+        <label for="status">Status</label>
+        <select id="status" name="status">
+          <option value="">Any</option>
+<?php foreach (STATUSES as $status): ?>
+          <option<?= $status === $filters['status'] ? ' selected' : '' ?>><?= $status ?></option>
+<?php endforeach; ?>
+        </select>
+      </div>
+      <div class="form-group">
         <label for="sort">Sort by</label>
         <select id="sort" name="sort">
 <?php foreach (SORT_FIELDS as $col => $label): ?>
@@ -143,12 +169,18 @@ include 'header.inc';
       <a href="manage.php">Show all</a>
     </form>
 
+    <p>All EOIs: <?= array_sum($counts) ?>.
+<?php foreach ($counts as $status => $n): ?>
+      <?= $status ?>: <?= $n ?>.
+<?php endforeach; ?>
+    </p>
+
 <?php if (!$eois): ?>
     <p>No EOIs found.</p>
 <?php else: ?>
     <div class="table-wrap">
       <table class="data-table">
-        <caption>Expressions of interest (<?= count($eois) ?>), sorted by <?= SORT_FIELDS[$sort] ?>, <?= $dir === 'asc' ? 'ascending' : 'descending' ?></caption>
+        <caption><?= eoi_count($total) ?>, sorted by <?= SORT_FIELDS[$sort] ?>, <?= $dir === 'asc' ? 'ascending' : 'descending' ?> (page <?= $page ?> of <?= $pages ?>)</caption>
         <thead>
           <tr>
             <th scope="col">EOI</th>
@@ -197,6 +229,17 @@ include 'header.inc';
         </tbody>
       </table>
     </div>
+<?php if ($pages > 1): ?>
+    <nav aria-label="EOI pages">
+<?php if ($page > 1): ?>
+      <a href="<?= $esc($page_link($page - 1)) ?>">Previous page</a>
+<?php endif; ?>
+      <span>Page <?= $page ?> of <?= $pages ?></span>
+<?php if ($page < $pages): ?>
+      <a href="<?= $esc($page_link($page + 1)) ?>">Next page</a>
+<?php endif; ?>
+    </nav>
+<?php endif; ?>
 <?php endif; ?>
 
     <h2 id="delete-heading">Delete EOIs by job reference</h2>
