@@ -100,3 +100,10 @@ Base input for each case: a valid form (`FE001`, `Anna Tran`, `15/05/2000`, fema
 | TC-67 | HTML in the data | A contribution of `<script>alert(1)</script>` | Shown as text, no script runs | Pass |
 | TC-68 | Group name | Search the page for "DVMT" | Not found; the page uses HCM_ThursdayMorning_09 | Pass |
 | TC-69 | Member with no contributions | Add a `members` row with no `contributions` rows | Card shows "No contributions yet." | Pass |
+
+## Security, privacy and accessibility (E9)
+
+| ID | Test Case | Input | Expected | Actual |
+| :--- | :--- | :--- | :--- | :--- |
+| TC-70 | Hidden files | Open `header.inc`, `sql/eoi.sql`, `README.md`, `.git/config`, `.github/CODEOWNERS` | 403 for the first three, 404 for the git files | Pass |
+| TC-71 | PHP errors hidden | A page that reads an undefined variable | Page shows no warning; the warning is in the PHP error log | Pass |

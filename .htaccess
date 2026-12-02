@@ -3,5 +3,14 @@
   Require all denied
 </FilesMatch>
 
+# Hide .git and .github (repo config, history, CODEOWNERS).
+RedirectMatch 404 /\.git
+
 # Don't list folder contents (e.g. /sql/ or /images/).
 Options -Indexes
+
+# Visitors never see PHP errors; they still go to the error log.
+# php_flag only works with mod_php (XAMPP); on PHP-FPM set display_errors in php.ini.
+<IfModule php_module>
+  php_flag display_errors off
+</IfModule>
