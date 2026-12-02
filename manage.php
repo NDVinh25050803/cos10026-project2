@@ -27,6 +27,7 @@ include 'header.inc';
       </form>
     </div>
     <h1>HR Manager Dashboard</h1>
+    <p><a href="register.php">Add a manager</a></p>
   </main>
 
 <?php include 'footer.inc'; ?>

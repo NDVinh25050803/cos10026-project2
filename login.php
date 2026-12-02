@@ -36,23 +36,6 @@ $page_description = 'Login page for SwinEduTech HR managers.';
 $page_keywords = 'SwinEduTech, HR, manager, login';
 $page_author = 'Nguyen Truong Minh Thuy';
 $body_id = 'login-page';
-$page_style = <<<'CSS'
-    .login-form {
-      display: grid;
-      gap: var(--space-md);
-      max-width: 24rem;
-      margin-top: var(--space-lg);
-    }
-    .form-error {
-      max-width: 24rem;
-      padding: var(--space-sm) var(--space-md);
-      background-color: #fdecea;
-      border-left: 4px solid var(--red);
-      border-radius: var(--radius);
-      color: var(--red);
-      font-weight: 700;
-    }
-CSS;
 include 'header.inc';
 ?>
 
@@ -62,7 +45,7 @@ include 'header.inc';
     <p class="form-error" role="alert"><?= $error ?></p>
 <?php endif; ?>
 
-    <form class="login-form" method="post" action="login.php">
+    <form class="auth-form"method="post" action="login.php">
       <div class="form-group">
         <label for="username">Username</label>
         <input type="text" id="username" name="username" value="<?= $esc($username) ?>" required autocomplete="username">
