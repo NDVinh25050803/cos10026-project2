@@ -11,7 +11,7 @@ project2/
 ├── process_eoi.php  checks the apply form and saves the EOI
 ├── login.php        HR login
 ├── logout.php       ends the HR session
-├── manage.php       HR page, login required
+├── manage.php       HR page, login required: list, filter, sort and delete EOIs, change status
 ├── register.php     a logged-in manager adds another manager
 ├── session.php      starts the session with safe cookie settings
 ├── auth.php         sends users who are not logged in to login.php
