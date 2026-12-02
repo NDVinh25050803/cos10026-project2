@@ -9,6 +9,11 @@ const SKILLS = [
     'skill_ui_ux' => 'UI/UX design', 'skill_python' => 'Python',
 ];
 const STATUSES = ['New', 'Current', 'Final'];
+// Column names cannot be bound in a prepared query, so sorting only allows these.
+const SORT_FIELDS = [
+    'EOInumber' => 'EOI number', 'job_ref' => 'Job reference', 'first_name' => 'First name',
+    'last_name' => 'Last name', 'status' => 'Status', 'created_at' => 'Date applied',
+];
 
 // A GET value as trimmed text. Missing values and arrays (?x[]=) become ''.
 function get_param(string $name): string
@@ -75,7 +80,11 @@ foreach ($filters as $col => $value) {
         $params[] = $value;
     }
 }
-$sql = 'SELECT * FROM eoi' . ($where ? ' WHERE ' . implode(' AND ', $where) : '') . ' ORDER BY EOInumber';
+$sort = get_param('sort');
+$sort = isset(SORT_FIELDS[$sort]) ? $sort : 'EOInumber';
+$dir = get_param('dir') === 'desc' ? 'desc' : 'asc';
+$sql = 'SELECT * FROM eoi' . ($where ? ' WHERE ' . implode(' AND ', $where) : '')
+    . " ORDER BY $sort $dir, EOInumber";
 $eois = mysqli_fetch_all(mysqli_execute_query($conn, $sql, $params), MYSQLI_ASSOC);
 
 // Address, suburb, email and other skills are stored escaped; false stops escaping them twice.
@@ -115,6 +124,21 @@ include 'header.inc';
         <label for="last_name">Last name</label>
         <input type="text" id="last_name" name="last_name" value="<?= $esc($filters['last_name']) ?>" maxlength="20">
       </div>
+      <div class="form-group">
+        <label for="sort">Sort by</label>
+        <select id="sort" name="sort">
+<?php foreach (SORT_FIELDS as $col => $label): ?>
+          <option value="<?= $col ?>"<?= $col === $sort ? ' selected' : '' ?>><?= $label ?></option>
+<?php endforeach; ?>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="dir">Order</label>
+        <select id="dir" name="dir">
+          <option value="asc">Ascending</option>
+          <option value="desc"<?= $dir === 'desc' ? ' selected' : '' ?>>Descending</option>
+        </select>
+      </div>
       <button type="submit" class="btn">Show EOIs</button>
       <a href="manage.php">Show all</a>
     </form>
@@ -124,7 +148,7 @@ include 'header.inc';
 <?php else: ?>
     <div class="table-wrap">
       <table class="data-table">
-        <caption>Expressions of interest (<?= count($eois) ?>)</caption>
+        <caption>Expressions of interest (<?= count($eois) ?>), sorted by <?= SORT_FIELDS[$sort] ?>, <?= $dir === 'asc' ? 'ascending' : 'descending' ?></caption>
         <thead>
           <tr>
             <th scope="col">EOI</th>
