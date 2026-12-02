@@ -15,7 +15,11 @@ function get_param(string $name): string
     return trim((string) filter_input(INPUT_GET, $name));
 }
 
-$filters = ['job_ref' => strtoupper(get_param('job_ref'))];
+$filters = [
+    'job_ref' => strtoupper(get_param('job_ref')),
+    'first_name' => get_param('first_name'),
+    'last_name' => get_param('last_name'),
+];
 
 // Only filled-in filters go into WHERE; the column names come from $filters, not the user.
 $where = $params = [];
@@ -53,6 +57,14 @@ include 'header.inc';
       <div class="form-group">
         <label for="job_ref">Job reference</label>
         <input type="text" id="job_ref" name="job_ref" value="<?= $esc($filters['job_ref']) ?>" maxlength="5">
+      </div>
+      <div class="form-group">
+        <label for="first_name">First name</label>
+        <input type="text" id="first_name" name="first_name" value="<?= $esc($filters['first_name']) ?>" maxlength="20">
+      </div>
+      <div class="form-group">
+        <label for="last_name">Last name</label>
+        <input type="text" id="last_name" name="last_name" value="<?= $esc($filters['last_name']) ?>" maxlength="20">
       </div>
       <button type="submit" class="btn">Show EOIs</button>
       <a href="manage.php">Show all</a>
