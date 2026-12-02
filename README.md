@@ -62,6 +62,21 @@ Importing `project2.sql` again also unlocks it, but it resets all data.
 
 Tables and columns are in [docs/database.md](docs/database.md). The form validation tests are in [docs/testing.md](docs/testing.md).
 
+## Enhancements
+
+Extra features beyond the assignment brief, with the files that hold them.
+
+| Feature | Files |
+|---|---|
+| The apply form suggests job references from the `jobs` table, and "Apply now" on a job fills in its reference (`apply.php?ref=FE001`) | `apply.php`, `job_render.inc` |
+| After an error the form keeps what was typed; after success a redirect stops a refresh from saving the EOI twice | `process_eoi.php`, `apply.php` |
+| Job search by keyword with location, work type and team filters | `search.php`, `job_render.inc` |
+| HR dashboard: filters and sort in one form, a count per status, 10 EOIs per page | `manage.php` |
+| Three wrong passwords lock the account for 5 minutes | `login.php`, `users` table |
+| A logged-in manager can add another manager | `register.php` |
+| Managers are logged out after 15 minutes without activity | `session.php`, `auth.php` |
+| Every POST form carries a CSRF token, and logout is POST only | `session.php`, `login.php`, `logout.php`, `manage.php`, `register.php` |
+
 ## How we work
 
 ### Git setup
