@@ -1,6 +1,18 @@
 <?php
 // HR manager dashboard, logged-in users only. Author: Nguyen Truong Minh Thuy.
 require_once 'auth.php';
+require_once 'db_connect.php';
+
+// Skill columns in the eoi table and how they are shown.
+const SKILLS = [
+    'skill_html_css' => 'HTML5 and CSS3', 'skill_javascript' => 'JavaScript',
+    'skill_ui_ux' => 'UI/UX design', 'skill_python' => 'Python',
+];
+
+$eois = mysqli_fetch_all(mysqli_query($conn, 'SELECT * FROM eoi ORDER BY EOInumber'), MYSQLI_ASSOC);
+
+// Address, suburb, email and other skills are stored escaped; false stops escaping them twice.
+$show = fn($s) => htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8', false);
 
 $page_title = 'HR Manager Dashboard';
 $page_description = 'Manage expressions of interest for SwinEduTech jobs.';
@@ -19,6 +31,50 @@ include 'header.inc';
     </div>
     <h1>HR Manager Dashboard</h1>
     <p><a href="register.php">Add a manager</a></p>
+
+<?php if (!$eois): ?>
+    <p>No EOIs found.</p>
+<?php else: ?>
+    <div class="table-wrap">
+      <table class="data-table">
+        <caption>Expressions of interest (<?= count($eois) ?>)</caption>
+        <thead>
+          <tr>
+            <th scope="col">EOI</th>
+            <th scope="col">Job ref</th>
+            <th scope="col">Name</th>
+            <th scope="col">Date of birth</th>
+            <th scope="col">Email</th>
+            <th scope="col">Phone</th>
+            <th scope="col">Address</th>
+            <th scope="col">Skills</th>
+            <th scope="col">Applied</th>
+            <th scope="col">Status</th>
+          </tr>
+        </thead>
+        <tbody>
+<?php foreach ($eois as $eoi): ?>
+          <tr>
+            <th scope="row"><?= $eoi['EOInumber'] ?></th>
+            <td><?= $show($eoi['job_ref']) ?></td>
+            <td><?= $show($eoi['first_name'] . ' ' . $eoi['last_name']) ?></td>
+            <td><?= date('d/m/Y', strtotime($eoi['dob'])) ?></td>
+            <td><?= $show($eoi['email']) ?></td>
+            <td><?= $show($eoi['phone']) ?></td>
+            <td><?= $show("{$eoi['street_address']}, {$eoi['suburb']} {$eoi['state']} {$eoi['postcode']}") ?></td>
+            <td><?= implode(', ', array_filter(SKILLS, fn($col) => $eoi[$col], ARRAY_FILTER_USE_KEY)) ?>
+<?php if ((string) $eoi['other_skills'] !== ''): ?>
+              <br>Other: <?= nl2br($show($eoi['other_skills'])) ?>
+<?php endif; ?>
+            </td>
+            <td><?= date('d/m/Y', strtotime($eoi['created_at'])) ?></td>
+            <td><?= $show($eoi['status']) ?></td>
+          </tr>
+<?php endforeach; ?>
+        </tbody>
+      </table>
+    </div>
+<?php endif; ?>
   </main>
 
 <?php include 'footer.inc'; ?>
