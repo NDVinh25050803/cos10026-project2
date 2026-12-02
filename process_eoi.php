@@ -111,7 +111,7 @@ function validate(mysqli $conn, array $in): array
     return $errors;
 }
 
-// Creates the eoi table if missing (same columns as sql/eoi.sql), saves the EOI, returns its EOInumber.
+// Creates the eoi table if missing (same columns as project2.sql), saves the EOI, returns its EOInumber.
 function save_eoi(mysqli $conn, array $in): int
 {
     mysqli_query($conn, "CREATE TABLE IF NOT EXISTS eoi (

@@ -2,14 +2,7 @@
 
 Database: `hcm_thursdaymorning_09` (MySQL/MariaDB, utf8mb4). The settings live in `settings.php`.
 
-Each table group has its own file in `sql/`. Every file drops and recreates its tables, so you can run it again at any time.
-
-| File | Tables |
-|---|---|
-| `sql/eoi.sql` | eoi |
-| `sql/jobs.sql` | jobs, job_responsibilities, job_requirements, perks |
-| `sql/users.sql` | users |
-| `sql/about.sql` | members, contributions, fun_facts |
+Every table and its seed data are in `project2.sql`: the 3 jobs, 8 made-up EOIs, the `admin` login and the About page rows. It drops and recreates every table, so importing it again resets all data.
 
 ## ERD
 
