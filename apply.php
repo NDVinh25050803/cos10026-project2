@@ -141,7 +141,7 @@ include 'header.inc';
           </div>
         </fieldset>
 
-        <p class="privacy-note"><strong>Your privacy:</strong> we use your details only to assess this application. We do not share them outside our hiring team, and we handle them under the Australian Privacy Principles.</p>
+        <p class="privacy-note"><strong>Your privacy:</strong> we store your application in the SwinEduTech recruitment database. Only our HR managers can see it, after logging in. We use it only to assess this application, do not share it outside our hiring team, and handle it under the Australian Privacy Principles.</p>
 
         <button type="submit" class="btn">Submit application</button>
       </form>

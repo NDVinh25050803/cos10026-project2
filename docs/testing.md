@@ -112,3 +112,6 @@ Base input for each case: a valid form (`FE001`, `Anna Tran`, `15/05/2000`, fema
 | TC-74 | Add a manager without a valid token | POST to `register.php` with `csrf=nope` | "The form expired", no user added | Pass |
 | TC-75 | Idle 14 min 59 s | Set `last_activity` to 899 s ago, open `manage.php` | Page opens, timer restarts | Pass |
 | TC-76 | Idle over 15 min | Set `last_activity` to 901 s ago, open `manage.php` | Sent to `login.php?timeout=1` with "You were logged out after 15 minutes...", the next visit also needs a login | Pass |
+| TC-77 | Privacy note | Open `apply.php` | Note says the data is kept in the recruitment database and only logged-in HR managers see it | Pass |
+| TC-78 | Personal data needs a login | Open `manage.php` and `register.php` logged out | Both redirect to `login.php`; no other page shows EOI data | Pass |
+| TC-79 | Sample data is fictional | Check `sql/*.sql` and the test EOIs | No EOI rows in the seed files; test EOIs use made-up names and `example.com` emails | Pass |
