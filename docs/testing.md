@@ -63,3 +63,6 @@ Base input for each case: a valid form (`FE001`, `Anna Tran`, `15/05/2000`, fema
 | TC-35 | List all EOIs | Open `manage.php` with 4 EOIs saved | Table with caption, column headers and one row per EOI | Pass |
 | TC-36 | No EOIs | Empty `eoi` table | "No EOIs found." instead of the table | Pass |
 | TC-37 | Stored text shown as typed | EOI with street `12 O'Connell St`, other skills `<script>alert(1)</script>` | Shown as typed, not `&#039;`, no alert | Pass |
+| TC-38 | Filter by job reference | `?job_ref=FE001`, `?job_ref=fe001` | Only the 2 `FE001` rows | Pass |
+| TC-39 | Job reference with no EOIs | `?job_ref=ZZ999` | "No EOIs found." | Pass |
+| TC-40 | Tampered job reference | `?job_ref=' OR 1=1-- `, `?job_ref[]=x` | No rows for the first (bound as text), all rows for the array (ignored), no PHP error | Pass |
