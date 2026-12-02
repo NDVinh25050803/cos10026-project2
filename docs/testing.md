@@ -1,19 +1,45 @@
 # Validation & Security Test Plan (`process_eoi.php`)
 
+Base input for each case: a valid form (`FE001`, `Anna Tran`, `15/05/2000`, female, `12 Main St`, `Hawthorn`, `VIC 3122`, `anna@example.com`, `0412345678`, HTML5 & CSS3 ticked). Each case changes only the field shown.
+
+## Valid and empty
+
 | ID | Test Case | Input | Expected | Actual |
 | :--- | :--- | :--- | :--- | :--- |
-| TC-01 | Valid application | Valid `job_ref` from `jobs`, valid name, valid DOB (`dd/mm/yyyy`, age 15–80), matching `state` & `postcode`, valid email, 8–12 digit phone, `HTML5 & CSS3` checked | Inserts row into `eoi` with status `New` and shows confirmation with `EOInumber` | Inserted into `eoi` with status `New` and displayed confirmation page with assigned `EOInumber`. |
-| TC-02 | Empty form | All required fields left blank / unchecked | Error page lists every missing/invalid required field with link back to `apply.php` | Displayed `Application Not Submitted` listing all required field errors with `Back to application form` link. |
-| TC-03 | Postcode not matching state | Mismatched `state` and `postcode` (e.g., `VIC` with `2000`) | Rejected with clear state/postcode mismatch error message | Rejected on error page with postcode/state mismatch validation error. |
-| TC-04 | Invalid calendar DOB | DOB = `31/02/2000` | Rejected as non-existent / invalid calendar date | Rejected on error page as invalid date of birth (`dd/mm/yyyy`). |
-| TC-05 | Underage DOB | DOB corresponding to age `12` | Rejected as outside allowed age range (15–80) | Rejected on error page as outside age range 15–80. |
-| TC-06 | Bad email format | Invalid email (e.g., `invalid-email` or `user@`) | Rejected with email format error message | Rejected on error page with invalid email format error. |
-| TC-07 | 7-digit phone number | Phone = `1234567` (7 digits) | Rejected because phone must be 8–12 digits | Rejected on error page because phone number must be 8–12 digits. |
-| TC-08 | Unknown `job_ref` | `job_ref` not present in `jobs` table (e.g., `ZZ999`) | Rejected because job reference does not exist in `jobs` | Rejected on error page because job reference number does not exist in `jobs`. |
-| TC-09 | HTML/CSS skill unticked | `HTML5 & CSS3` checkbox unchecked | Rejected requiring `HTML5 and CSS3` selection | Rejected on error page with `HTML5 and CSS3 must be selected.` |
-| TC-10 | Name with apostrophe | Name = `O'Brien` | Rejected with clear "letters only" error message | Rejected on error page with `First name must contain letters only, maximum 20 characters.` |
-| TC-11 | Street address with apostrophe | Street address = `12 O'Connell St` (valid submission) | Accepted and displayed as typed on result / `manage.php` (without raw `&#039;`) | Accepted when all other fields are valid; stored/escaped safely via prepared statement and `escape_html`. |
-| TC-12 | SQL injection in name | Name = `' OR '1'='1` | Stored as literal text or rejected; never breaks SQL query | Rejected with `First name must contain letters only, maximum 20 characters.` without SQL error. |
-| TC-13 | XSS payload | `<script>alert(1)</script>` in text / other skills | No script execution (`alert(1)`); rejected or escaped safely in output / `manage.php` | No `alert(1)` popup executed; rejected or safely escaped in output. |
-| TC-14 | Direct GET to `process_eoi.php` | Direct `GET` request to `/project2/process_eoi.php` | Redirects back to `apply.php` | Redirected to `http://localhost/project2/apply.php`. |
+| TC-01 | Valid application | Base input | Row saved with status `New`, page shows "Your EOInumber is #N" | Pass |
+| TC-02 | Empty form | Every field blank | Error page lists all 12 problems, link back to `apply.php` | Pass |
+| TC-03 | Answers kept | Any failed submit, then "Back to application form" | Form is refilled with what was typed (text, gender, state, skills) | Pass |
+| TC-04 | Refresh after success | Press F5 on the success page | No second row; redirected to `apply.php` | Pass |
 
+## Each rule broken
+
+| ID | Test Case | Input | Expected | Actual |
+| :--- | :--- | :--- | :--- | :--- |
+| TC-05 | Job ref wrong format | `FE01` | "exactly 5 letters or digits" | Pass |
+| TC-06 | Job ref not in `jobs` | `ZZ999` | "does not match any job" | Pass |
+| TC-07 | Name not letters | `O'Brien` | "letters only, up to 20 characters" | Pass |
+| TC-08 | Name too long | 21 letters | Same name error | Pass |
+| TC-09 | DOB wrong format | `2000-05-15` | DOB error | Pass |
+| TC-10 | DOB not a real date | `31/02/2000` | DOB error | Pass |
+| TC-11 | Too young / too old / future | Age 12, age 81, `01/01/2030` | DOB error | Pass |
+| TC-12 | Gender tampered | `gender=x` | "Select a gender." | Pass |
+| TC-13 | Address / suburb too long | 41 characters | "up to 40 characters" | Pass |
+| TC-14 | State tampered | `state=XX` | "Select a state." | Pass |
+| TC-15 | Postcode not 4 digits | `31A2` | "postcode of 4 digits" | Pass |
+| TC-16 | Postcode wrong state | `VIC 2000`, `NSW 6000`, `NSW 7000`, `ACT 3000` | "Postcode N is not in STATE" | Pass |
+| TC-17 | Postcode right state | `NSW 1000/2000/2600`, `ACT 0200/2000`, `NT 0800`, `QLD 9000`, `VIC 8000` | Accepted | Pass |
+| TC-18 | Bad email | `user@` | "valid email address" | Pass |
+| TC-19 | Phone wrong length | 7 digits, 13 digits | "8 to 12 digits" | Pass |
+| TC-20 | HTML/CSS not ticked | Only Python ticked | "Tick HTML5 and CSS3" | Pass |
+| TC-21 | Other skills too long | 501 characters | "500 characters or fewer" | Pass |
+
+## Security
+
+| ID | Test Case | Input | Expected | Actual |
+| :--- | :--- | :--- | :--- | :--- |
+| TC-22 | SQL injection in a free-text field | Street address `1'); DROP TABLE eoi;--` | Saved as plain text, `eoi` table still there | Pass, stored as `1&#039;); DROP TABLE eoi;--` |
+| TC-23 | XSS in a free-text field | Other skills `<script>alert(1)</script>` | Stored escaped, no alert anywhere | Pass, stored as `&lt;script&gt;...` |
+| TC-24 | Apostrophe kept | Street address `12 O'Connell St` | Saved, shown as typed (not `&#039;`) | Pass |
+| TC-25 | Tampered arrays | `job_ref[]=x`, `first_name[]=a` | Normal error page, no PHP error | Pass |
+| TC-26 | Direct GET | Open `/project2/process_eoi.php` | Redirect to `apply.php` | Pass |
+| TC-27 | `eoi` table missing | `DROP TABLE eoi`, then submit base input | Table recreated with the columns in `sql/eoi.sql`, row saved | Pass |
