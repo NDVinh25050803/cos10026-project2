@@ -9,6 +9,8 @@ if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 
+const IDLE_LIMIT = 15 * 60; // seconds idle before auth.php logs a manager out
+
 // One token per session. Every POST form sends it back, so another site cannot post for the user.
 $_SESSION['csrf'] ??= bin2hex(random_bytes(32));
 

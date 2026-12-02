@@ -110,3 +110,5 @@ Base input for each case: a valid form (`FE001`, `Anna Tran`, `15/05/2000`, fema
 | TC-72 | Login without a valid token | POST `username=admin&password=admin` with no `csrf`, then `csrf[]=x` | "The form expired. Please try again.", not logged in | Pass |
 | TC-73 | Login with the token | Fill the form in the browser | Logged in, lands on `manage.php` | Pass |
 | TC-74 | Add a manager without a valid token | POST to `register.php` with `csrf=nope` | "The form expired", no user added | Pass |
+| TC-75 | Idle 14 min 59 s | Set `last_activity` to 899 s ago, open `manage.php` | Page opens, timer restarts | Pass |
+| TC-76 | Idle over 15 min | Set `last_activity` to 901 s ago, open `manage.php` | Sent to `login.php?timeout=1` with "You were logged out after 15 minutes...", the next visit also needs a login | Pass |
