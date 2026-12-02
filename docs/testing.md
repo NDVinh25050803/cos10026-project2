@@ -90,3 +90,12 @@ Base input for each case: a valid form (`FE001`, `Anna Tran`, `15/05/2000`, fema
 | TC-62 | Status for an EOI that does not exist | POST `eoi=99999`, `eoi=-5`, `eoi=1 OR 1=1` | "That EOI no longer exists.", nothing changed | Pass |
 | TC-63 | Delete with an empty job reference | POST `action=delete&job_ref=` | "Enter a job reference.", nothing deleted | Pass |
 | TC-64 | Redirect stays on the page | Open `//project2/manage.php`, click Save | Lands on `manage.php` on the same host | Pass |
+
+## About page (`about.php`)
+
+| ID | Test Case | Input | Expected | Actual |
+| :--- | :--- | :--- | :--- | :--- |
+| TC-65 | Data from the database | Open `about.php` after importing `sql/about.sql` | Both members, their contributions, quotes and fun facts match the tables | Pass |
+| TC-66 | Part 2 rows | Add a `contributions` row with `part = 2` | A "Part 2" list shows under that member, after Part 1 | Pass |
+| TC-67 | HTML in the data | A contribution of `<script>alert(1)</script>` | Shown as text, no script runs | Pass |
+| TC-68 | Group name | Search the page for "DVMT" | Not found; the page uses HCM_ThursdayMorning_09 | Pass |
