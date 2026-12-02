@@ -27,12 +27,9 @@ function eoi_count(int $n): string
     return $n === 1 ? '1 EOI' : "$n EOIs";
 }
 
-// Every change is a POST with this token, so another site cannot send one for the user.
-$_SESSION['csrf'] ??= bin2hex(random_bytes(32));
-
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $action = filter_input(INPUT_POST, 'action');
-    if (!hash_equals($_SESSION['csrf'], (string) filter_input(INPUT_POST, 'csrf'))) {
+    if (!csrf_ok()) {
         $_SESSION['flash'] = [false, 'The form expired. Please try again.'];
     } elseif ($action === 'delete') {
         $job_ref = strtoupper(trim((string) filter_input(INPUT_POST, 'job_ref')));
@@ -120,6 +117,7 @@ include 'header.inc';
     <div class="session-bar">
       <p>Logged in as <strong><?= $esc($_SESSION['username']) ?></strong></p>
       <form method="post" action="logout.php">
+        <input type="hidden" name="csrf" value="<?= $_SESSION['csrf'] ?>">
         <button type="submit" class="btn">Log out</button>
       </form>
     </div>
