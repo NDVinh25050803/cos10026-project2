@@ -76,3 +76,6 @@ Base input for each case: a valid form (`FE001`, `Anna Tran`, `15/05/2000`, fema
 | TC-48 | Change status | EOI 1: pick `Final`, Save (while filtered by `FE001`) | Back on the same filtered list, "EOI 1 is now Final.", row saved | Pass |
 | TC-49 | Tampered status | `status=Hired`, `status[]=New` | "Choose New, Current or Final.", row unchanged | Pass |
 | TC-50 | Status change without a valid token | `csrf=x` | Row unchanged | Pass |
+| TC-51 | Sort by a field | `?sort=last_name`, then `&dir=desc` | Lee, Nguyen, Tran, Tran; then the reverse; caption names the sort | Pass |
+| TC-52 | Sort and filter together | `?first_name=Anna&sort=first_name&dir=desc` | Only Annas, sorted | Pass |
+| TC-53 | Tampered sort | `?sort=password_hash`, `?sort=EOInumber;DROP TABLE eoi`, `?sort[]=x` | Falls back to EOI number, ascending; no SQL error | Pass |
