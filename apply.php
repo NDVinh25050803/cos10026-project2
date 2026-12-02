@@ -1,10 +1,20 @@
 <?php
 // Application page. Author: Nguyen Truong Minh Thuy. References: MDN Web Docs, W3C WAI
 require_once 'session.php';
+require_once 'db_connect.php';
+
+$jobs = mysqli_fetch_all(mysqli_query($conn, 'SELECT job_ref, title FROM jobs ORDER BY job_ref'), MYSQLI_ASSOC);
 
 // Answers from a failed submit (set by process_eoi.php), so the visitor does not retype them.
 $old = $_SESSION['eoi_old'] ?? [];
 unset($_SESSION['eoi_old']);
+
+// "Apply now" on a job card links here with ?ref=. Only a ref that exists is used.
+$ref = $_GET['ref'] ?? '';
+if (!isset($old['job_ref']) && in_array($ref, array_column($jobs, 'job_ref'), true)) {
+    $old['job_ref'] = $ref;
+}
+
 $val  = fn(string $key): string => htmlspecialchars($old[$key] ?? '', ENT_QUOTES, 'UTF-8');
 $pick = fn(string $key, string $value): bool => in_array($value, (array) ($old[$key] ?? []), true);
 
@@ -41,9 +51,9 @@ include 'header.inc';
             <input type="text" id="job-ref" name="job_ref" value="<?= $val('job_ref') ?>" aria-describedby="ref-hint" list="job-refs">
             <p class="hint" id="ref-hint">Exactly 5 letters or numbers matching a job on the Job Descriptions page, e.g. FE001</p>
             <datalist id="job-refs">
-              <option value="FE001">Front-End Developer</option>
-              <option value="FS002">Full-Stack Developer</option>
-              <option value="UX003">UI/UX Designer</option>
+<?php foreach ($jobs as $job): ?>
+              <option value="<?= $esc($job['job_ref']) ?>"><?= $esc($job['title']) ?></option>
+<?php endforeach; ?>
             </datalist>
           </div>
         </fieldset>
