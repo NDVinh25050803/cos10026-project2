@@ -115,3 +115,5 @@ Base input for each case: a valid form (`FE001`, `Anna Tran`, `15/05/2000`, fema
 | TC-77 | Privacy note | Open `apply.php` | Note says the data is kept in the recruitment database and only logged-in HR managers see it | Pass |
 | TC-78 | Personal data needs a login | Open `manage.php` and `register.php` logged out | Both redirect to `login.php`; no other page shows EOI data | Pass |
 | TC-79 | Sample data is fictional | Check `sql/*.sql` and the test EOIs | No EOI rows in the seed files; test EOIs use made-up names and `example.com` emails | Pass |
+| TC-80 | SQL audit | Read every query in `*.php` and `*.inc` | Every query with user input is prepared (`mysqli_prepare` or `mysqli_execute_query`); the rest are fixed SQL; column names come only from `JOB_FILTERS`, `SORT_FIELDS` or `$filters` keys | Pass |
+| TC-81 | SQL injection on search, login and manage | `keyword=' OR 1=1 -- `, `location=x' OR '1'='1`, `username=admin'-- `, `last_name=x' OR '1'='1`, `sort=EOInumber;DROP TABLE eoi` | No match / "Invalid username or password." / "No EOIs found." / falls back to EOI number; all tables unchanged | Pass |
