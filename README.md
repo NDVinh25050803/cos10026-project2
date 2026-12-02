@@ -19,7 +19,7 @@ project2/
 ├── job_render.inc   job card HTML for jobs.php and search.php
 ├── settings.php     database settings
 ├── db_connect.php   opens the database connection
-├── sql/             tables and seed data, one file per table group
+├── project2.sql     creates the database, every table and the seed data
 ├── docs/            database design and the test plan
 ├── .htaccess        stops the browser from opening .inc, .sql and .md files
 ├── images/          page images, logo, icons
@@ -42,19 +42,13 @@ You need XAMPP with PHP 8 and MySQL/MariaDB.
 - User: `root`, empty password (the XAMPP default)
 - Database: `hcm_thursdaymorning_09`
 
-Create it once in phpMyAdmin (`http://localhost/phpmyadmin`), or from the command line:
+Import `project2.sql` once. It creates the database, every table and the seed data (3 jobs, 8 sample EOIs, the About page rows). In phpMyAdmin (`http://localhost/phpmyadmin`), open **Import** with no database selected and pick the file. Or run this in **Command Prompt** (not PowerShell) from the project folder:
 
 ```
-C:\xampp\mysql\bin\mysql.exe -u root -e "CREATE DATABASE IF NOT EXISTS hcm_thursdaymorning_09 CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+C:\xampp\mysql\bin\mysql.exe -u root --default-character-set=utf8mb4 < project2.sql
 ```
 
-Then load the tables. In phpMyAdmin, select the database and **Import** each file in `sql/`: `eoi.sql`, `jobs.sql`, `users.sql`, `about.sql`. Or run this in **Command Prompt** (not PowerShell) from the project folder:
-
-```
-for %f in (eoi jobs users about) do C:\xampp\mysql\bin\mysql.exe -u root --default-character-set=utf8mb4 hcm_thursdaymorning_09 < sql\%f.sql
-```
-
-Each file drops and recreates its own tables, so running it again resets that data. The HR login is `admin` / `admin`.
+Importing it again drops and recreates every table, so all data goes back to the seed. The HR login is `admin` / `admin`.
 
 ### Unlock admin
 
@@ -64,7 +58,7 @@ Three wrong passwords in a row lock an account for 5 minutes. To unlock `admin` 
 UPDATE users SET failed_attempts = 0, locked_until = NULL WHERE username = 'admin';
 ```
 
-Running `sql/users.sql` again also unlocks it, but it resets every account.
+Importing `project2.sql` again also unlocks it, but it resets all data.
 
 Tables and columns are in [docs/database.md](docs/database.md). The form validation tests are in [docs/testing.md](docs/testing.md).
 

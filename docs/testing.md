@@ -42,7 +42,7 @@ Base input for each case: a valid form (`FE001`, `Anna Tran`, `15/05/2000`, fema
 | TC-24 | Apostrophe kept | Street address `12 O'Connell St` | Saved, shown as typed (not `&#039;`) | Pass |
 | TC-25 | Tampered arrays | `job_ref[]=x`, `first_name[]=a` | Normal error page, no PHP error | Pass |
 | TC-26 | Direct GET | Open `/project2/process_eoi.php` | Redirect to `apply.php` | Pass |
-| TC-27 | `eoi` table missing | `DROP TABLE eoi`, then submit base input | Table recreated with the columns in `sql/eoi.sql`, row saved | Pass |
+| TC-27 | `eoi` table missing | `DROP TABLE eoi`, then submit base input | Table recreated with the columns in `project2.sql`, row saved | Pass |
 | TC-32 | Lower-case job ref | `fe001` | Saved as `FE001` | Pass |
 | TC-33 | Newline hidden before a backslash | `first_name=Anna%0A%5C`, same on postcode and phone | Saved without the newline (`Anna`, `3122`, `0412345678`) | Pass |
 | TC-34 | Email too long once escaped | 50 apostrophes + `@example.com` | "Enter a valid email address." (escaped value would not fit `VARCHAR(255)`) | Pass |
@@ -95,7 +95,7 @@ Base input for each case: a valid form (`FE001`, `Anna Tran`, `15/05/2000`, fema
 
 | ID | Test Case | Input | Expected | Actual |
 | :--- | :--- | :--- | :--- | :--- |
-| TC-65 | Data from the database | Open `about.php` after importing `sql/about.sql` | Both members, their contributions, quotes and fun facts match the tables | Pass |
+| TC-65 | Data from the database | Open `about.php` after importing `project2.sql` | Both members, their contributions, quotes and fun facts match the tables | Pass |
 | TC-66 | Part 2 rows | Add a `contributions` row with `part = 2` | A "Part 2" list shows under that member, after Part 1 | Pass |
 | TC-67 | HTML in the data | A contribution of `<script>alert(1)</script>` | Shown as text, no script runs | Pass |
 | TC-68 | Group name | Search the page for "DVMT" | Not found; the page uses HCM_ThursdayMorning_09 | Pass |
@@ -105,7 +105,7 @@ Base input for each case: a valid form (`FE001`, `Anna Tran`, `15/05/2000`, fema
 
 | ID | Test Case | Input | Expected | Actual |
 | :--- | :--- | :--- | :--- | :--- |
-| TC-70 | Hidden files | Open `header.inc`, `sql/eoi.sql`, `README.md`, `.git/config`, `.github/CODEOWNERS` | 403 for the first three, 404 for the git files | Pass |
+| TC-70 | Hidden files | Open `header.inc`, `project2.sql`, `README.md`, `.git/config`, `.github/CODEOWNERS` | 403 for the first three, 404 for the git files | Pass |
 | TC-71 | PHP errors hidden | A page that reads an undefined variable | Page shows no warning; the warning is in the PHP error log | Pass |
 | TC-72 | Login without a valid token | POST `username=admin&password=admin` with no `csrf`, then `csrf[]=x` | "The form expired. Please try again.", not logged in | Pass |
 | TC-73 | Login with the token | Fill the form in the browser | Logged in, lands on `manage.php` | Pass |
@@ -114,7 +114,7 @@ Base input for each case: a valid form (`FE001`, `Anna Tran`, `15/05/2000`, fema
 | TC-76 | Idle over 15 min | Set `last_activity` to 901 s ago, open `manage.php` | Sent to `login.php?timeout=1` with "You were logged out after 15 minutes...", the next visit also needs a login | Pass |
 | TC-77 | Privacy note | Open `apply.php` | Note says the data is kept in the recruitment database and only logged-in HR managers see it | Pass |
 | TC-78 | Personal data needs a login | Open `manage.php` and `register.php` logged out | Both redirect to `login.php`; no other page shows EOI data | Pass |
-| TC-79 | Sample data is fictional | Check `sql/*.sql` and the test EOIs | No EOI rows in the seed files; test EOIs use made-up names and emails | Pass |
+| TC-79 | Sample data is fictional | Check the EOIs in `project2.sql` and the test EOIs | Made-up names, `example.com` emails | Pass |
 | TC-80 | SQL audit | Read every query in `*.php` and `*.inc` | Every query with user input is prepared (`mysqli_prepare` or `mysqli_execute_query`); the rest are fixed SQL; column names come only from `JOB_FILTERS`, `SORT_FIELDS` or `$filters` keys | Pass |
 | TC-81 | SQL injection on search, login and manage | `keyword=' OR 1=1 -- `, `location=x' OR '1'='1`, `username=admin'-- `, `last_name=x' OR '1'='1`, `sort=EOInumber;DROP TABLE eoi` | No match / "Invalid username or password." / "No EOIs found." / falls back to EOI number; all tables unchanged | Pass |
 | TC-82 | Output audit | Read every `<?=` in `*.php` and `*.inc` | Text from users or the database goes through `$esc`, `h`, `$val` or `$show`; the rest are constants, numbers from INT columns or the hex CSRF token | Pass |
@@ -123,3 +123,11 @@ Base input for each case: a valid form (`FE001`, `Anna Tran`, `15/05/2000`, fema
 | TC-85 | Keyboard on the new pages | Tab from the top of `manage.php`, `login.php`, `register.php` | Skip link first and jumps to `main`; focus ring always visible; order follows the page; every control has a label | Pass |
 | TC-86 | Log out and new login token | POST `logout.php` with no `csrf`; then log in | Still logged in; the Log out button works; the token changes at each login | Pass |
 | TC-87 | Reflow at 320 px | Open `about.php`, `jobs.php`, `manage.php`, `register.php`, `login.php` 320 px wide | No sideways scroll; the group name wraps; contrast of all text 4.5:1 or more | Pass |
+
+## Final checks (E10)
+
+| ID | Test Case | Input | Expected | Actual |
+| :--- | :--- | :--- | :--- | :--- |
+| TC-88 | Import into an empty server | `DROP DATABASE hcm_thursdaymorning_09`, then import `project2.sql` | Database and all 9 tables created; 3 jobs, 8 EOIs, 1 user, 2 members; Vietnamese text shows correctly | Pass |
+| TC-89 | Import again | Import `project2.sql` a second time | No error; data back to the seed | Pass |
+| TC-90 | SQL file hidden | Open `/project2/project2.sql` | 403 | Pass |
