@@ -66,3 +66,6 @@ Base input for each case: a valid form (`FE001`, `Anna Tran`, `15/05/2000`, fema
 | TC-38 | Filter by job reference | `?job_ref=FE001`, `?job_ref=fe001` | Only the 2 `FE001` rows | Pass |
 | TC-39 | Job reference with no EOIs | `?job_ref=ZZ999` | "No EOIs found." | Pass |
 | TC-40 | Tampered job reference | `?job_ref=' OR 1=1-- `, `?job_ref[]=x` | No rows for the first (bound as text), all rows for the array (ignored), no PHP error | Pass |
+| TC-41 | Filter by first name | `?first_name=Anna` | EOIs 1 and 3 | Pass |
+| TC-42 | Filter by last name, any case | `?last_name=tran` | EOIs 1 and 4 | Pass |
+| TC-43 | Both names | `?first_name=Anna&last_name=Tran` | Only EOI 1 | Pass |
