@@ -15,6 +15,40 @@ function get_param(string $name): string
     return trim((string) filter_input(INPUT_GET, $name));
 }
 
+function eoi_count(int $n): string
+{
+    return $n === 1 ? '1 EOI' : "$n EOIs";
+}
+
+// Every change is a POST with this token, so another site cannot send one for the user.
+$_SESSION['csrf'] ??= bin2hex(random_bytes(32));
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $action = filter_input(INPUT_POST, 'action');
+    if (!hash_equals($_SESSION['csrf'], (string) filter_input(INPUT_POST, 'csrf'))) {
+        $_SESSION['flash'] = 'The form expired. Please try again.';
+    } elseif ($action === 'delete') {
+        $job_ref = strtoupper(trim((string) filter_input(INPUT_POST, 'job_ref')));
+        if ($job_ref === '') {
+            $_SESSION['flash'] = 'Enter a job reference.';
+        } else {
+            mysqli_execute_query($conn, 'DELETE FROM eoi WHERE job_ref = ?', [$job_ref]);
+            $_SESSION['flash'] = 'Deleted ' . eoi_count(mysqli_affected_rows($conn)) . " for job $job_ref.";
+        }
+    }
+    // Redirect so refreshing the page does not send the form again.
+    // Built from the query string, not REQUEST_URI, so the redirect always stays on this page.
+    header('Location: manage.php' . ($_SERVER['QUERY_STRING'] === '' ? '' : '?' . $_SERVER['QUERY_STRING']));
+    exit;
+}
+$flash = $_SESSION['flash'] ?? '';
+unset($_SESSION['flash']);
+
+// Step 1 of a delete (?delete=REF) only counts the rows; the POST above deletes them.
+$delete_ref = strtoupper(get_param('delete'));
+$delete_count = $delete_ref === '' ? 0
+    : (int) mysqli_execute_query($conn, 'SELECT COUNT(*) FROM eoi WHERE job_ref = ?', [$delete_ref])->fetch_row()[0];
+
 $filters = [
     'job_ref' => strtoupper(get_param('job_ref')),
     'first_name' => get_param('first_name'),
@@ -52,6 +86,9 @@ include 'header.inc';
     </div>
     <h1>HR Manager Dashboard</h1>
     <p><a href="register.php">Add a manager</a></p>
+<?php if ($flash): ?>
+    <p role="status"><?= $esc($flash) ?></p>
+<?php endif; ?>
 
     <form method="get" action="manage.php">
       <div class="form-group">
@@ -112,6 +149,29 @@ include 'header.inc';
         </tbody>
       </table>
     </div>
+<?php endif; ?>
+
+    <h2 id="delete-heading">Delete EOIs by job reference</h2>
+<?php if ($delete_count > 0): ?>
+    <p>Delete all <?= eoi_count($delete_count) ?> for job <strong><?= $esc($delete_ref) ?></strong>? This cannot be undone.</p>
+    <form method="post" action="manage.php">
+      <input type="hidden" name="csrf" value="<?= $_SESSION['csrf'] ?>">
+      <input type="hidden" name="action" value="delete">
+      <input type="hidden" name="job_ref" value="<?= $esc($delete_ref) ?>">
+      <button type="submit" class="btn">Yes, delete</button>
+      <a href="manage.php">Cancel</a>
+    </form>
+<?php else: ?>
+<?php if ($delete_ref !== ''): ?>
+    <p role="alert">No EOIs found for job <?= $esc($delete_ref) ?>.</p>
+<?php endif; ?>
+    <form method="get" action="manage.php#delete-heading">
+      <div class="form-group">
+        <label for="delete">Job reference to delete</label>
+        <input type="text" id="delete" name="delete" maxlength="5" required>
+      </div>
+      <button type="submit" class="btn">Delete EOIs</button>
+    </form>
 <?php endif; ?>
   </main>
 
