@@ -73,3 +73,6 @@ Base input for each case: a valid form (`FE001`, `Anna Tran`, `15/05/2000`, fema
 | TC-45 | Delete a job with no EOIs | `QQ999` | "No EOIs found for job QQ999." | Pass |
 | TC-46 | Confirm delete | Click "Yes, delete" | Redirect, "Deleted 2 EOIs for job ZZ001." shown once, rows gone | Pass |
 | TC-47 | Delete without a valid token | POST with `csrf=bad`, `csrf[]=x`, or a GET with the same fields | Nothing deleted, "The form expired" for the POSTs | Pass |
+| TC-48 | Change status | EOI 1: pick `Final`, Save (while filtered by `FE001`) | Back on the same filtered list, "EOI 1 is now Final.", row saved | Pass |
+| TC-49 | Tampered status | `status=Hired`, `status[]=New` | "Choose New, Current or Final.", row unchanged | Pass |
+| TC-50 | Status change without a valid token | `csrf=x` | Row unchanged | Pass |

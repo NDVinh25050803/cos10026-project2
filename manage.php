@@ -8,6 +8,7 @@ const SKILLS = [
     'skill_html_css' => 'HTML5 and CSS3', 'skill_javascript' => 'JavaScript',
     'skill_ui_ux' => 'UI/UX design', 'skill_python' => 'Python',
 ];
+const STATUSES = ['New', 'Current', 'Final'];
 
 // A GET value as trimmed text. Missing values and arrays (?x[]=) become ''.
 function get_param(string $name): string
@@ -34,6 +35,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } else {
             mysqli_execute_query($conn, 'DELETE FROM eoi WHERE job_ref = ?', [$job_ref]);
             $_SESSION['flash'] = 'Deleted ' . eoi_count(mysqli_affected_rows($conn)) . " for job $job_ref.";
+        }
+    } elseif ($action === 'status') {
+        $id = (int) filter_input(INPUT_POST, 'eoi', FILTER_VALIDATE_INT);
+        $status = filter_input(INPUT_POST, 'status');
+        if (!mysqli_execute_query($conn, 'SELECT 1 FROM eoi WHERE EOInumber = ?', [$id])->num_rows) {
+            $_SESSION['flash'] = 'That EOI no longer exists.';
+        } elseif (in_array($status, STATUSES, true)) {
+            mysqli_execute_query($conn, 'UPDATE eoi SET status = ? WHERE EOInumber = ?', [$status, $id]);
+            $_SESSION['flash'] = "EOI $id is now $status.";
+        } else {
+            $_SESSION['flash'] = 'Choose New, Current or Final.';
         }
     }
     // Redirect so refreshing the page does not send the form again.
@@ -143,7 +155,19 @@ include 'header.inc';
 <?php endif; ?>
             </td>
             <td><?= date('d/m/Y', strtotime($eoi['created_at'])) ?></td>
-            <td><?= $show($eoi['status']) ?></td>
+            <td>
+              <form method="post">
+                <input type="hidden" name="csrf" value="<?= $_SESSION['csrf'] ?>">
+                <input type="hidden" name="action" value="status">
+                <input type="hidden" name="eoi" value="<?= $eoi['EOInumber'] ?>">
+                <select name="status" aria-label="Status of EOI <?= $eoi['EOInumber'] ?>">
+<?php foreach (STATUSES as $status): ?>
+                  <option<?= $status === $eoi['status'] ? ' selected' : '' ?>><?= $status ?></option>
+<?php endforeach; ?>
+                </select>
+                <button type="submit" aria-label="Save status of EOI <?= $eoi['EOInumber'] ?>">Save</button>
+              </form>
+            </td>
           </tr>
 <?php endforeach; ?>
         </tbody>
