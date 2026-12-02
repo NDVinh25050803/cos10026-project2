@@ -55,7 +55,7 @@ erDiagram
 
 `perks` and `users` stand alone.
 
-`eoi.job_ref` has no foreign key on purpose. Applications must survive if a job is closed or deleted, so `process_eoi.php` (not written yet) will check the reference against `jobs` instead.
+`eoi.job_ref` has no foreign key on purpose. Applications must survive if a job is closed or deleted, so `process_eoi.php` checks the reference against `jobs` instead.
 
 All columns are NOT NULL unless the table says "null".
 
