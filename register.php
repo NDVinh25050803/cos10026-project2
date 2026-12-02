@@ -9,7 +9,10 @@ $errors = [];
 $added = $_SESSION['manager_added'] ?? '';
 unset($_SESSION['manager_added']);
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+$posted = $_SERVER['REQUEST_METHOD'] === 'POST';
+if ($posted && !csrf_ok()) {
+    $errors[] = 'The form expired. Please try again.';
+} elseif ($posted) {
     $username = trim((string) filter_input(INPUT_POST, 'username'));
     $password = (string) filter_input(INPUT_POST, 'password');
 
@@ -58,6 +61,7 @@ include 'header.inc';
 <?php endforeach; ?>
 
     <form class="auth-form" method="post" action="register.php">
+      <input type="hidden" name="csrf" value="<?= $_SESSION['csrf'] ?>">
       <div class="form-group">
         <label for="username">Username</label>
         <input type="text" id="username" name="username" value="<?= $esc($username) ?>" required

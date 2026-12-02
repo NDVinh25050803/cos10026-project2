@@ -14,7 +14,10 @@ const LOCKED_MESSAGE = 'Too many failed logins. Try again in 5 minutes.';
 $username = '';
 $error = '';
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+$posted = $_SERVER['REQUEST_METHOD'] === 'POST';
+if ($posted && !csrf_ok()) {
+    $error = 'The form expired. Please try again.';
+} elseif ($posted) {
     // filter_input() gives false for an array instead of a PHP warning.
     $username = trim((string) filter_input(INPUT_POST, 'username'));
     $password = (string) filter_input(INPUT_POST, 'password');
@@ -32,6 +35,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         mysqli_stmt_bind_param($stmt, 'i', $user['id']);
         mysqli_stmt_execute($stmt);
         session_regenerate_id(true); // new id so an old one cannot be reused
+        $_SESSION['csrf'] = bin2hex(random_bytes(32)); // new token too
         $_SESSION['user_id'] = $user['id'];
         $_SESSION['username'] = $user['username'];
         header('Location: manage.php');
@@ -70,6 +74,7 @@ include 'header.inc';
 <?php endif; ?>
 
     <form class="auth-form" method="post" action="login.php">
+      <input type="hidden" name="csrf" value="<?= $_SESSION['csrf'] ?>">
       <div class="form-group">
         <label for="username">Username</label>
         <input type="text" id="username" name="username" value="<?= $esc($username) ?>" required autocomplete="username">
