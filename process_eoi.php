@@ -193,13 +193,13 @@ include 'header.inc';
     <p>We found <?= count($errors) ?> issue(s) with your submission. Your answers are kept on the form.</p>
     <ul>
 <?php foreach ($errors as $error): ?>
-      <li><?= $esc($error) ?></li>
+      <li><?= h($error) ?></li>
 <?php endforeach; ?>
     </ul>
     <p><a class="btn" href="apply.php">Back to application form</a></p>
 <?php else: ?>
     <h1>Application received</h1>
-    <p>Thank you, <strong><?= $esc($done['name']) ?></strong>. Your EOInumber is <strong>#<?= (int) $done['number'] ?></strong> (Status: <strong>New</strong>).</p>
+    <p>Thank you, <strong><?= h($done['name']) ?></strong>. Your EOInumber is <strong>#<?= (int) $done['number'] ?></strong> (Status: <strong>New</strong>).</p>
     <p><a class="btn" href="apply.php">Submit another application</a></p>
 <?php endif; ?>
   </main>

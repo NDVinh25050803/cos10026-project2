@@ -37,7 +37,7 @@ $stmt = mysqli_prepare($conn, $sql . ' ORDER BY job_ref');
 mysqli_stmt_bind_param($stmt, str_repeat('s', count($params)), ...$params);
 mysqli_stmt_execute($stmt);
 $jobs = attach_job_lists($conn, mysqli_fetch_all(mysqli_stmt_get_result($stmt), MYSQLI_ASSOC));
-$criteria = h(implode('; ', $criteria));
+$criteria = implode('; ', $criteria);
 // Screen readers read the title first, so it carries the result count.
 $n = count($jobs);
 $page_title .= ' - ' . ($n === 0 ? 'no jobs' : ($n === 1 ? '1 job' : "$n jobs")) . ' found';
@@ -55,9 +55,9 @@ include 'header.inc';
 <?php elseif ($criteria === ''): ?>
     <p>Showing all <?= count($jobs) ?> <?= count($jobs) === 1 ? 'job' : 'jobs' ?>.</p>
 <?php elseif ($jobs): ?>
-    <p><?= count($jobs) ?> <?= count($jobs) === 1 ? 'job matches' : 'jobs match' ?> <?= $criteria ?>.</p>
+    <p><?= count($jobs) ?> <?= count($jobs) === 1 ? 'job matches' : 'jobs match' ?> <?= h($criteria) ?>.</p>
 <?php else: ?>
-    <p>No jobs match <?= $criteria ?>. Try another word, fewer filters or <a href="jobs.php">see all jobs</a>.</p>
+    <p>No jobs match <?= h($criteria) ?>. Try another word, fewer filters or <a href="jobs.php">see all jobs</a>.</p>
 <?php endif; ?>
 
 <?php foreach ($jobs as $i => $job) render_job($job, $i + 1); ?>

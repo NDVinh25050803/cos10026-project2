@@ -115,7 +115,7 @@ include 'header.inc';
 
   <main id="main-content">
     <div class="session-bar">
-      <p>Logged in as <strong><?= $esc($_SESSION['username']) ?></strong></p>
+      <p>Logged in as <strong><?= h($_SESSION['username']) ?></strong></p>
       <form method="post" action="logout.php">
         <input type="hidden" name="csrf" value="<?= $_SESSION['csrf'] ?>">
         <button type="submit" class="btn">Log out</button>
@@ -124,7 +124,7 @@ include 'header.inc';
     <h1>HR Manager Dashboard</h1>
     <p><a href="register.php">Add a manager</a></p>
 <?php if ($flash): ?>
-    <p class="<?= $flash_ok ? 'form-success' : 'form-error' ?>" role="<?= $flash_ok ? 'status' : 'alert' ?>"><?= $esc($flash) ?></p>
+    <p class="<?= $flash_ok ? 'form-success' : 'form-error' ?>" role="<?= $flash_ok ? 'status' : 'alert' ?>"><?= h($flash) ?></p>
 <?php endif; ?>
 
     <section aria-labelledby="find-heading">
@@ -132,15 +132,15 @@ include 'header.inc';
       <form class="filter-form" method="get" action="manage.php">
         <div class="form-group">
           <label for="job_ref">Job reference</label>
-          <input type="text" id="job_ref" name="job_ref" value="<?= $esc($filters['job_ref']) ?>" maxlength="5">
+          <input type="text" id="job_ref" name="job_ref" value="<?= h($filters['job_ref']) ?>" maxlength="5">
         </div>
         <div class="form-group">
           <label for="first_name">First name</label>
-          <input type="text" id="first_name" name="first_name" value="<?= $esc($filters['first_name']) ?>" maxlength="20">
+          <input type="text" id="first_name" name="first_name" value="<?= h($filters['first_name']) ?>" maxlength="20">
         </div>
         <div class="form-group">
           <label for="last_name">Last name</label>
-          <input type="text" id="last_name" name="last_name" value="<?= $esc($filters['last_name']) ?>" maxlength="20">
+          <input type="text" id="last_name" name="last_name" value="<?= h($filters['last_name']) ?>" maxlength="20">
         </div>
         <div class="form-group">
           <label for="status">Status</label>
@@ -239,11 +239,11 @@ include 'header.inc';
 <?php if ($pages > 1): ?>
       <nav class="pager" aria-label="EOI pages">
 <?php if ($page > 1): ?>
-        <a href="<?= $esc($page_link($page - 1)) ?>">Previous page</a>
+        <a href="<?= h($page_link($page - 1)) ?>">Previous page</a>
 <?php endif; ?>
         <span>Page <?= $page ?> of <?= $pages ?></span>
 <?php if ($page < $pages): ?>
-        <a href="<?= $esc($page_link($page + 1)) ?>">Next page</a>
+        <a href="<?= h($page_link($page + 1)) ?>">Next page</a>
 <?php endif; ?>
       </nav>
 <?php endif; ?>
@@ -253,17 +253,17 @@ include 'header.inc';
     <section aria-labelledby="delete-heading">
       <h2 id="delete-heading">Delete EOIs by job reference</h2>
 <?php if ($delete_count > 0): ?>
-      <p class="form-error" role="alert">Delete <?= eoi_count($delete_count) ?> for job <?= $esc($delete_ref) ?>? This cannot be undone.</p>
+      <p class="form-error" role="alert">Delete <?= eoi_count($delete_count) ?> for job <?= h($delete_ref) ?>? This cannot be undone.</p>
       <form class="actions" method="post" action="manage.php">
         <input type="hidden" name="csrf" value="<?= $_SESSION['csrf'] ?>">
         <input type="hidden" name="action" value="delete">
-        <input type="hidden" name="job_ref" value="<?= $esc($delete_ref) ?>">
+        <input type="hidden" name="job_ref" value="<?= h($delete_ref) ?>">
         <button type="submit" class="btn">Yes, delete</button>
         <a href="manage.php">Cancel</a>
       </form>
 <?php else: ?>
 <?php if ($delete_ref !== ''): ?>
-      <p class="form-error" role="alert">No EOIs found for job <?= $esc($delete_ref) ?>.</p>
+      <p class="form-error" role="alert">No EOIs found for job <?= h($delete_ref) ?>.</p>
 <?php endif; ?>
       <form class="delete-form" method="get" action="manage.php#delete-heading">
         <div class="form-group">
