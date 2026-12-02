@@ -99,3 +99,4 @@ Base input for each case: a valid form (`FE001`, `Anna Tran`, `15/05/2000`, fema
 | TC-66 | Part 2 rows | Add a `contributions` row with `part = 2` | A "Part 2" list shows under that member, after Part 1 | Pass |
 | TC-67 | HTML in the data | A contribution of `<script>alert(1)</script>` | Shown as text, no script runs | Pass |
 | TC-68 | Group name | Search the page for "DVMT" | Not found; the page uses HCM_ThursdayMorning_09 | Pass |
+| TC-69 | Member with no contributions | Add a `members` row with no `contributions` rows | Card shows "No contributions yet." | Pass |
