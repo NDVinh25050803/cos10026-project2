@@ -8,6 +8,12 @@ const POSTCODE_DIGITS = [
     'WA'  => '6',  'SA'  => '5',  'TAS' => '7',  'ACT' => '02',
 ];
 
+// Stored text is HTML-escaped.
+function e(string $value): string
+{
+    return htmlspecialchars($value, ENT_QUOTES, 'UTF-8');
+}
+
 // Trimmed form values. Arrays only come from tampered requests, so they count as empty.
 function read_form(): array
 {
@@ -15,8 +21,10 @@ function read_form(): array
     foreach (['job_ref', 'first_name', 'last_name', 'dob', 'gender', 'street_address',
               'suburb', 'state', 'postcode', 'email', 'phone', 'other_skills'] as $key) {
         $value = $_POST[$key] ?? '';
-        $in[$key] = is_string($value) ? stripslashes(trim($value)) : '';
+        // trim last, so no trailing newline is left for a regex $ to let through.
+        $in[$key] = is_string($value) ? trim(stripslashes($value)) : '';
     }
+    $in['job_ref'] = strtoupper($in['job_ref']);
     $in['skills'] = is_array($_POST['skills'] ?? null) ? $_POST['skills'] : [];
     return $in;
 }
@@ -83,7 +91,8 @@ function validate(mysqli $conn, array $in): array
         $errors[] = "Postcode {$in['postcode']} is not in {$in['state']}.";
     }
 
-    if (!filter_var($in['email'], FILTER_VALIDATE_EMAIL)) {
+    // The escaped email must fit the VARCHAR(255) column.
+    if (!filter_var($in['email'], FILTER_VALIDATE_EMAIL) || strlen(e($in['email'])) > 255) {
         $errors[] = 'Enter a valid email address.';
     }
 
@@ -130,8 +139,7 @@ function save_eoi(mysqli $conn, array $in): int
         KEY idx_eoi_name (last_name, first_name)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
 
-    // Text is stored HTML-escaped; the prepared statement blocks SQL injection.
-    $e     = fn(string $value): string => htmlspecialchars($value, ENT_QUOTES, 'UTF-8');
+    // The prepared statement blocks SQL injection.
     $skill = fn(string $name): int => (int) in_array($name, $in['skills'], true);
 
     $stmt = mysqli_prepare($conn, "INSERT INTO eoi (job_ref, first_name, last_name, dob, gender,
@@ -139,9 +147,9 @@ function save_eoi(mysqli $conn, array $in): int
         skill_html_css, skill_javascript, skill_ui_ux, skill_python, other_skills, status)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'New')");
     mysqli_stmt_execute($stmt, [
-        $e($in['job_ref']), $e($in['first_name']), $e($in['last_name']), parse_dob($in['dob']), $e($in['gender']),
-        $e($in['street_address']), $e($in['suburb']), $e($in['state']), $e($in['postcode']), $e($in['email']), $e($in['phone']),
-        $skill('html_css'), $skill('javascript'), $skill('ui_ux'), $skill('python'), $e($in['other_skills']),
+        e($in['job_ref']), e($in['first_name']), e($in['last_name']), parse_dob($in['dob']), e($in['gender']),
+        e($in['street_address']), e($in['suburb']), e($in['state']), e($in['postcode']), e($in['email']), e($in['phone']),
+        $skill('html_css'), $skill('javascript'), $skill('ui_ux'), $skill('python'), e($in['other_skills']),
     ]);
     return mysqli_insert_id($conn);
 }

@@ -43,3 +43,15 @@ Base input for each case: a valid form (`FE001`, `Anna Tran`, `15/05/2000`, fema
 | TC-25 | Tampered arrays | `job_ref[]=x`, `first_name[]=a` | Normal error page, no PHP error | Pass |
 | TC-26 | Direct GET | Open `/project2/process_eoi.php` | Redirect to `apply.php` | Pass |
 | TC-27 | `eoi` table missing | `DROP TABLE eoi`, then submit base input | Table recreated with the columns in `sql/eoi.sql`, row saved | Pass |
+| TC-32 | Lower-case job ref | `fe001` | Saved as `FE001` | Pass |
+| TC-33 | Newline hidden before a backslash | `first_name=Anna%0A%5C`, same on postcode and phone | Saved without the newline (`Anna`, `3122`, `0412345678`) | Pass |
+| TC-34 | Email too long once escaped | 50 apostrophes + `@example.com` | "Enter a valid email address." (escaped value would not fit `VARCHAR(255)`) | Pass |
+
+## Job reference list (`apply.php`)
+
+| ID | Test Case | Input | Expected | Actual |
+| :--- | :--- | :--- | :--- | :--- |
+| TC-28 | Suggestions come from `jobs` | Add a row to `jobs`, open `apply.php` | New ref shows in the job reference suggestions | Pass |
+| TC-29 | Apply from a job card | Click "Apply now" on `FS002` (`apply.php?ref=FS002`) | Job reference field shows `FS002` | Pass |
+| TC-30 | Bad `?ref=` | `?ref=ZZ999`, `?ref=fe001`, `?ref[]=FE001`, `?ref=<script>` | Field stays empty, no error | Pass |
+| TC-31 | Typed value beats `?ref=` | Failed submit with `UX003`, then open `apply.php?ref=FS002` | Field shows `UX003` | Pass |
