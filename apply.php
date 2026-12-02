@@ -148,6 +148,4 @@ include 'header.inc';
     </div>
   </main>
 
-  <!-- Footer section -->
-
 <?php include 'footer.inc'; ?>
