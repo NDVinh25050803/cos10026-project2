@@ -12,7 +12,7 @@ const MAX_ATTEMPTS = 3;
 const LOCKED_MESSAGE = 'Too many failed logins. Try again in 5 minutes.';
 
 $username = '';
-$error = '';
+$error = isset($_GET['timeout']) ? 'You were logged out after ' . IDLE_LIMIT / 60 . ' minutes without activity. Please log in again.' : '';
 
 $posted = $_SERVER['REQUEST_METHOD'] === 'POST';
 if ($posted && !csrf_ok()) {
@@ -38,6 +38,7 @@ if ($posted && !csrf_ok()) {
         $_SESSION['csrf'] = bin2hex(random_bytes(32)); // new token too
         $_SESSION['user_id'] = $user['id'];
         $_SESSION['username'] = $user['username'];
+        $_SESSION['last_activity'] = time();
         header('Location: manage.php');
         exit;
     } elseif ($user) {
