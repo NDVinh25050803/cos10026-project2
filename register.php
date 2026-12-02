@@ -16,8 +16,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!preg_match('/^[A-Za-z0-9._-]{3,50}$/', $username)) {
         $errors[] = 'Username must be 3 to 50 letters, numbers, dots, dashes or underscores.';
     }
-    if (mb_strlen($password) < 8) {
-        $errors[] = 'Password must be at least 8 characters.';
+    // bcrypt ignores anything after 72 bytes.
+    if (mb_strlen($password) < 8 || strlen($password) > 72) {
+        $errors[] = 'Password must be 8 to 72 characters.';
     }
 
     if (!$errors) {
@@ -65,9 +66,9 @@ include 'header.inc';
       </div>
       <div class="form-group">
         <label for="password">Password</label>
-        <input type="password" id="password" name="password" required minlength="8"
+        <input type="password" id="password" name="password" required minlength="8" maxlength="72"
                aria-describedby="password-hint" autocomplete="new-password">
-        <p class="hint" id="password-hint">At least 8 characters</p>
+        <p class="hint" id="password-hint">8 to 72 characters</p>
       </div>
       <button type="submit" class="btn">Add manager</button>
     </form>
