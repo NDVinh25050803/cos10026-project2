@@ -30,7 +30,7 @@ project2/
 
 ## Run the site
 
-You need XAMPP with PHP 8 and MySQL/MariaDB.
+You need XAMPP with PHP 8.2 or newer and MySQL/MariaDB. `manage.php` calls `mysqli_execute_query()`, which older PHP versions do not have.
 
 1. Clone the repo into `C:\xampp\htdocs\project2`. If you keep it somewhere else, link it in instead (PowerShell):
    `New-Item -ItemType Junction -Path C:\xampp\htdocs\project2 -Target <your-clone-folder>`
@@ -75,7 +75,7 @@ Extra features beyond the assignment brief, with the files that hold them.
 | Three wrong passwords lock the account for 5 minutes | `login.php`, `users` table |
 | A logged-in manager can add another manager | `register.php` |
 | Managers are logged out after 15 minutes without activity | `session.php`, `auth.php` |
-| Every POST form carries a CSRF token, and logout is POST only | `session.php`, `login.php`, `logout.php`, `manage.php`, `register.php` |
+| Every POST form on the login and HR pages carries a CSRF token, and logout is POST only | `session.php`, `login.php`, `logout.php`, `manage.php`, `register.php` |
 
 ## How we work
 
